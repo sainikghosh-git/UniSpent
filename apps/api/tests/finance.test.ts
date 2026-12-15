@@ -146,4 +146,82 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
       await db.ledgerEntry.count({ where: { ownerId: { in: [alice, bob] }, eventType: 'INVALID' } }),
     ).toBe(0);
   }, 20000);
+  it('planning, concurrent savings, underfunding and dashboard', async () => {
+    const { plus } = await import('../src/modules/finance/core');
+    const cycle = { cadence: 'WEEKLY', startDate: date, endExclusive: plus(date, 7), expectedPaise: '50000' };
+    expect((await success('/budgets/safe-to-spend')).status).toBe('NEEDS_SETUP');
+    const period = await success('/allowance-cycles', cycle);
+    expect((await call('/allowance-cycles', cycle)).status).toBe(409);
+    const limit = await success('/budgets', { cycleId: period.id, limitPaise: '100' });
+    expect(limit.spentPaise).toBeDefined();
+    const w = await success('/wallets', { ...wallet('Reserve'), openingBalancePaise: '500000' });
+    const save = await success('/savings', { label: 'Fees', targetPaise: '400000' });
+    const path = '/savings/' + save.id;
+    const reserve = (amountPaise: string) => call(path + '/reserve', { walletId: w.id, amountPaise });
+    const pair = await Promise.all([reserve('200000'), reserve('200000')]);
+    expect(pair.map((x) => x.status)).toEqual([200, 200]);
+    expect((await reserve('200000')).error).toBe('INSUFFICIENT_FUNDS_FOR_RESERVATION');
+    expect((await success(path)).status).toBe('COMPLETED');
+    expect((await success('/wallets/' + w.id)).balancePaise).toBe('500000');
+    expect((await call(path + '/archive', { expectedVersion: 3 })).status).toBe(409);
+    await success('/transactions', { ...expense(), walletId: w.id, amountPaise: '100001' });
+    const dash = await success('/dashboard/overview');
+    expect(dash.distribution.find((x: { walletId: string }) => x.walletId === w.id).underfunded).toBe(true);
+    expect(dash.alerts[0].spentPaise).toBe(dash.expensePaise);
+    expect(dash.safeToSpend.daysRemaining).toBe(7);
+    expect(dash.forecast.status).toBe('INSUFFICIENT_HISTORY');
+    const releases = await Promise.all(
+      [1, 2].map(() => call(path + '/release', { walletId: w.id, amountPaise: '400000' })),
+    );
+    expect(releases.map((x) => x.status).sort()).toEqual([200, 409]);
+    await success('/savings/' + save.id + '/archive', { expectedVersion: 4 });
+    const simulated = await success('/budgets/simulate', { purchasePaise: '120' });
+    expect(BigInt(simulated.before.availablePaise) - BigInt(simulated.after.availablePaise)).toBe(120n);
+    await success('/wallets', { ...wallet('Excluded'), includeInBudget: false });
+    expect((await success('/budgets/safe-to-spend')).availablePaise).toBe(simulated.before.availablePaise);
+    expect((await call('/transactions', { ...expense(), effectiveDate: plus(date, -1) })).status).toBe(422);
+    const cat = await success('/categories', { label: 'Fixture', kind: 'EXPENSE' });
+    expect((await call('/transactions', { ...expense(), categoryId: cat.id, kind: 'INCOME' })).status).toBe(
+      404,
+    );
+    await success('/allowance-cycles/' + period.id + '/close', { expectedVersion: 1 });
+  }, 150000);
+  it('recurring replay, skip, pause and immutable paid history', async () => {
+    const { plus } = await import('../src/modules/finance/core');
+    const { generate } = await import('../src/modules/finance/recurring');
+    const input = {
+      walletId: a,
+      kind: 'EXPENSE',
+      amountPaise: '500',
+      label: 'Weekly',
+      cadence: 'WEEKLY',
+      anchorDate: date,
+      timezone: 'Asia/Kolkata',
+    };
+    const rule = await success('/recurring', input);
+    const occurrences = () => success('/recurring/occurrences');
+    const rows = await occurrences();
+    expect(rows[0].status).toBe('DUE');
+    expect(rows[0].transactionId).toBeNull();
+    await db.$transaction(
+      async (tx) => {
+        await generate(tx, alice, plus(date, 33));
+      },
+      { timeout: 20000 },
+    );
+    expect((await occurrences()).length).toBe(rows.length);
+    const confirm = () => call('/recurring/occurrences/' + rows[0].id + '/confirm', {});
+    expect((await Promise.all([confirm(), confirm()])).map((x) => x.status).sort()).toEqual([200, 409]);
+    await success('/recurring/occurrences/' + rows[1].id + '/skip', {});
+    const path = '/recurring/' + rule.id;
+    await success(path + '/pause', { expectedVersion: rule.version });
+    await success(path + '/resume', { expectedVersion: rule.version + 1 });
+    await success(path, { expectedVersion: rule.version + 2, amountPaise: '777' }, 0, 'PATCH');
+    const history = await occurrences();
+    expect(history[0].scheduledPaise).toBe('500');
+    expect(history[0].status).toBe('POSTED');
+    expect(history[1].status).toBe('SKIPPED');
+    expect(history[2].scheduledPaise).toBe('777');
+    await success(path + '/archive', { expectedVersion: rule.version + 3 });
+  }, 120000);
 });

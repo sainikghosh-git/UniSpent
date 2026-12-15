@@ -342,6 +342,8 @@ export const profilePatchSchema = z.object({
   lifestyle: lifestyleSchema.optional(),
   theme: themeSchema.optional(),
   privacyMode: z.boolean().optional(),
+  aiConsent: z.boolean().optional(),
+  retainReceipts: z.boolean().optional(),
   notificationPreferences: z.object({
     allowance: z.boolean().optional(),
     budget: z.boolean().optional(),
@@ -353,7 +355,8 @@ export const profilePatchSchema = z.object({
 
 export const onboardingInputSchema = z.strictObject({
   profile: profilePatchSchema.extend({ displayName: z.string().trim().min(1).max(100) }),
-  wallets: z.array(z.never()).max(0),
+  wallets: z.array(walletInputSchema.omit({accountId:true}).extend({openingBalancePaise:paiseSchema,effectiveDate:dateSchema}).strict()).max(10),
+  cycle: cycleInputSchema.optional(),
 });
 
 // Deletion

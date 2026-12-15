@@ -121,3 +121,7 @@ Provider and package recommendations below are historical. The Neon report takes
 - Created `docs/PHASE_0_REPORT.md` with full verification results
 - Updated `docs/DECISIONS.md` with 6 new verified decisions (Node LTS, Docker/Colima, InsForge resources, version pinning, AI provider adapter, AI data privacy, financial vectors, API contract)
 - Updated `docs/PROGRESS.md` with Phase 0 verification summary
+
+### Development planning and analytics checkpoint
+- Added finance planning, recurring, math and ledger analytics routers, wallet/cycle onboarding and privacy flags. Budget and dashboard reads use posted amounts. Forecast uses completed local days.
+- Build and lint passed. TEST_FINANCE=1 development Vitest filter planning|recurring passed 2/2 with a fixture identity and real PostgreSQL. Covered reservation races, release cap, excluded wallets, cycle uniqueness, underfunding, dashboard totals, simulated purchase, pause/skip/edit and duplicate confirmation. Live auth acceptance still open.

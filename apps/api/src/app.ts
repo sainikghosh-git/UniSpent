@@ -1,3 +1,6 @@
+import analyticsRoutes from './modules/finance/analytics';
+import planningRoutes from './modules/finance/planning';
+import recurringRoutes from './modules/finance/recurring';
 import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
@@ -103,6 +106,9 @@ export function createApp(): express.Application {
     authMiddleware,
     requireEmailVerified,
     identityRoutes,
+    analyticsRoutes,
+    planningRoutes,
+    recurringRoutes,
     financeRoutes,
   );
 

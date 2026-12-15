@@ -7,6 +7,9 @@ import { paginationSchema, uuidSchema } from '@unispent/shared/schemas';
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
+import { actor } from '../finance/core';
+import { open, walletInput } from '../finance/ledger';
+import { cycle, createCycle } from '../finance/planning';
 const router = Router();
 const missing = () => new AppError('NOT_FOUND', 'Resource not found', 404);
 const conflict = () => new AppError('CONFLICT', 'Conflicting request or stale version', 409);
@@ -79,6 +82,8 @@ async function profile(id: string) {
     lifestyle: v.lifestyle ?? undefined,
     theme: v.theme,
     privacyMode: v.privacyMode,
+    aiConsent: v.aiConsent,
+    retainReceipts: v.retainReceipts,
     notificationPreferences: {
       allowance: v.notifyAllowance,
       budget: v.notifyBudget,
@@ -118,12 +123,17 @@ router.patch('/me', async (req, res) => {
   res.json(ok(await profile(id)));
 });
 router.post('/onboarding', async (req, res) => {
-  const input = onboardingInputSchema.parse(req.body);
+  const input = onboardingInputSchema
+    .extend({ wallets: z.array(walletInput).max(10), cycle: cycle.optional() })
+    .parse(req.body);
   const id = req.user!.id;
   await mutate(req, 'onboarding', input, async (tx) => {
     const current = await tx.profile.findUniqueOrThrow({ where: { id } });
     if (current.onboardingCompletedAt) throw conflict();
     await tx.profile.update(update(id, input.profile, true));
+    const a = await actor(tx, id);
+    for (const wallet of input.wallets) await open(tx, a, wallet);
+    if (input.cycle) await createCycle(tx, a, input.cycle);
     return id;
   });
   res.json(ok(await profile(id)));
