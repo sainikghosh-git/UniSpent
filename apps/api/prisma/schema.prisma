@@ -45,6 +45,8 @@ model Profile {
 }
 
 model Preference {
+  retainReceipts Boolean @default(false)
+  aiConsent Boolean @default(false)
   id            String   @id @default(uuid())
   userId        String   @unique
   timezone      String   @default("Asia/Kolkata")
@@ -66,6 +68,7 @@ model Preference {
 }
 
 model Wallet {
+  version Int @default(1)
   id                String       @id @default(uuid())
   userId            String
   name              String
@@ -136,6 +139,8 @@ model LedgerAccount {
 }
 
 model LedgerEntry {
+  categoryId String?
+  walletId String?
   id              String           @id @default(uuid())
   ownerId         String
   eventType       String
@@ -184,6 +189,8 @@ model BalanceProjection {
 }
 
 model Transaction {
+  merchant String?
+  notes String?
   id                   String            @id @default(uuid())
   ownerId              String
   type                 TransactionType
@@ -195,7 +202,7 @@ model Transaction {
   description          String?
   method               PaymentMethod
   source               TransactionSource @default(MANUAL)
-  refundOf             String?          @unique
+  refundOf             String?
   activeEntryId        String?          @unique
   status               TransactionStatus @default(ACTIVE)
   version              Int              @default(0)
@@ -220,6 +227,7 @@ model Transaction {
 }
 
 model TransactionRevision {
+  snapshot Json?
   id                   String   @id @default(uuid())
   transactionId        String
   ownerId              String
@@ -237,6 +245,7 @@ model TransactionRevision {
 }
 
 model Favorite {
+  template Json?
   id          String        @id @default(uuid())
   ownerId     String
   label       String
@@ -257,6 +266,7 @@ model Favorite {
 }
 
 model AllowanceCycle {
+  version Int @default(1)
   id                 String            @id @default(uuid())
   ownerId            String
   startDate          DateTime
@@ -278,6 +288,9 @@ model AllowanceCycle {
 }
 
 model Budget {
+  archivedAt DateTime?
+  carriedPaise BigInt @default(0)
+  version Int @default(1)
   id            String   @id @default(uuid())
   ownerId       String
   cycleId       String
@@ -297,6 +310,7 @@ model Budget {
 }
 
 model SavingsGoal {
+  version Int @default(1)
   id          String           @id @default(uuid())
   ownerId     String
   label       String
@@ -335,6 +349,9 @@ model SavingsContribution {
 }
 
 model RecurringRule {
+  label String @default("")
+  intervalDays Int?
+  version Int @default(1)
   id            String            @id @default(uuid())
   ownerId       String
   type          RecurringType
@@ -361,6 +378,7 @@ model RecurringRule {
 }
 
 model RecurringOccurrence {
+  version Int @default(1)
   id              String                    @id @default(uuid())
   ownerId         String
   ruleId          String
@@ -501,6 +519,7 @@ model AuditEvent {
 }
 
 model Feedback {
+  contactEmail String?
   id        String        @id @default(uuid())
   ownerId   String?
   type      FeedbackType
@@ -617,6 +636,9 @@ enum LedgerEntryStatus {
 }
 
 enum TransactionType {
+  ADJUSTMENT
+  SHARED_EXPENSE
+  SETTLEMENT
   EXPENSE
   INCOME
   REFUND
@@ -772,6 +794,7 @@ enum ExportJobStatus {
 }
 
 enum ExportFormat {
+  JSON
   PDF
   CSV
   @@schema("unispent")

@@ -1,3 +1,4 @@
+import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -22,6 +23,7 @@ export function createApp(): express.Application {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('json replacer', (_k: string, v: unknown) => (typeof v === 'bigint' ? String(v) : v));
 
   app.use(requestIdMiddleware());
   app.use(
@@ -101,6 +103,7 @@ export function createApp(): express.Application {
     authMiddleware,
     requireEmailVerified,
     identityRoutes,
+    financeRoutes,
   );
 
   app.use((req, res) => {
