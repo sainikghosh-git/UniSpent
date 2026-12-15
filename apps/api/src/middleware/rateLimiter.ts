@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { getEnv } from '../config/env.js';
 
 const env = getEnv();
@@ -30,19 +30,17 @@ interface RateLimitOptions {
   windowMs: number;
   maxRequests: number;
   keyPrefix: string;
-  skipSuccessfulRequests?: boolean;
-  skipFailedRequests?: boolean;
 }
 
 export function createRateLimiter(options: RateLimitOptions) {
-  const { windowMs, maxRequests, keyPrefix, skipSuccessfulRequests, skipFailedRequests } = options;
+  const { windowMs, maxRequests, keyPrefix } = options;
   const store = getStore(keyPrefix);
 
-  setInterval(() => cleanupStore(store), windowMs);
+  setInterval(() => cleanupStore(store), windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const userId = (req as any).user?.id || 'anonymous';
+    const userId = req.user?.id || 'anonymous';
     const key = `${keyPrefix}:${userId}:${ip}`;
 
     const now = Date.now();

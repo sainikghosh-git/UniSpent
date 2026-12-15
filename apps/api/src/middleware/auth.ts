@@ -1,100 +1,86 @@
-import { Request, Response, NextFunction } from 'express';
-import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
-import { getEnv } from '../config/env.js';
+import type { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/prisma.js';
-import { logger } from '../config/logger.js';
 import { AppError } from './errorHandler.js';
+import { identify } from '../modules/identity/provider.js';
 
-const env = getEnv();
-
-let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
-
-function getJWKS() {
-  if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(env.NEON_AUTH_JWKS_URI));
-  }
-  return jwks;
-}
-
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  emailVerified: boolean;
-  subject: string;
-}
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthenticatedUser;
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: { id: string; emailVerified: boolean };
   }
 }
 
-async function verifyToken(token: string): Promise<JWTPayload> {
-  const { payload } = await jwtVerify(token, getJWKS(), {
-    issuer: env.NEON_AUTH_ISSUER,
-    audience: env.NEON_AUTH_AUDIENCE,
-    algorithms: ['EdDSA'],
-  });
-  return payload;
+const expense = [
+  'Food & canteen',
+  'Transport',
+  'Education',
+  'Entertainment',
+  'Shopping',
+  'Hostel & rent',
+  'Subscriptions',
+  'Health',
+  'Fitness',
+  'Travel',
+  'Recharge & bills',
+  'Other',
+];
+const income = [
+  'Pocket money',
+  'Scholarship',
+  'Internship stipend',
+  'Freelance earnings',
+  'Gifts',
+  'Other income',
+];
+
+export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
+  const identity = await identify(req, res);
+  const lookup = () => prisma.profile.findUnique({ where: { subject: identity.subject } });
+  let profile = await lookup();
+  if (!profile) {
+    try {
+      // Nested writes make bootstrap and all per-user defaults a single commit.
+      profile = await prisma.profile.create({
+        data: {
+          ...identity,
+          emailVerified: true,
+          preferences: {
+            create: {
+              notifyAllowance: false,
+              notifyBudget: false,
+              notifyBills: false,
+              notifyGroups: false,
+              notifyWeekly: false,
+            },
+          },
+          categories: {
+            createMany: {
+              data: [
+                ...expense.map((label) => ({ label, kind: 'EXPENSE' as const })),
+                ...income.map((label) => ({ label, kind: 'INCOME' as const })),
+              ],
+            },
+          },
+        },
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      profile = await lookup();
+    }
+  }
+  if (
+    !profile ||
+    profile.issuer !== identity.issuer ||
+    profile.email.toLowerCase() !== identity.email ||
+    profile.status !== 'ACTIVE' ||
+    !profile.emailVerified
+  ) {
+    throw new AppError('FORBIDDEN', 'Account unavailable', 403);
+  }
+  req.user = { id: profile.id, emailVerified: true };
+  next();
 }
 
-export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new AppError('UNAUTHORIZED', 'Missing or invalid authorization header', 401);
-  }
-
-  const token = authHeader.slice(7);
-
-  try {
-    const payload = await verifyToken(token);
-
-    if (!payload.sub) {
-      throw new AppError('UNAUTHORIZED', 'Invalid token: missing subject', 401);
-    }
-
-    const profile = await prisma.profile.findUnique({
-      where: { subject: payload.sub as string },
-      select: {
-        id: true,
-        email: true,
-        emailVerified: true,
-        subject: true,
-        status: true,
-      },
-    });
-
-    if (!profile) {
-      throw new AppError('UNAUTHORIZED', 'User profile not found', 401);
-    }
-
-    if (profile.status !== 'ACTIVE') {
-      throw new AppError('FORBIDDEN', 'Account is not active', 403);
-    }
-
-    req.user = {
-      id: profile.id,
-      email: profile.email,
-      emailVerified: profile.emailVerified,
-      subject: profile.subject,
-    };
-
-    next();
-  } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
-    logger.warn({ err: error, requestId: req.requestId }, 'Auth verification failed');
-    throw new AppError('UNAUTHORIZED', 'Invalid or expired token', 401);
-  }
-}
-
-export async function requireEmailVerified(req: Request, res: Response, next: NextFunction): Promise<void> {
-  if (!req.user?.emailVerified) {
-    throw new AppError('FORBIDDEN', 'Email verification required', 403);
-  }
+export function requireEmailVerified(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user?.emailVerified) throw new AppError('FORBIDDEN', 'Verified identity required', 403);
   next();
 }

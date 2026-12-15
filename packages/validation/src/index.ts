@@ -332,28 +332,13 @@ export const receiptParseInputSchema = z.object({
   locale: z.enum(['en', 'hi', 'hi-en']).default('en'),
 });
 
-// Onboarding
-export const onboardingInputSchema = z.object({
-  displayName: z.string().min(1).max(100),
-  lifestyle: lifestyleSchema,
-  timezone: z.string().default('Asia/Kolkata'),
-  allowanceCycle: cycleInputSchema.optional(),
-  wallets: z.array(walletInputSchema).min(1).max(10).optional(),
-  initialBudgets: z.array(budgetInputSchema).max(20).optional(),
-  initialSavingsGoals: z.array(savingsGoalInputSchema).max(10).optional(),
-  notificationPreferences: z.object({
-    allowance: z.boolean().default(true),
-    budget: z.boolean().default(true),
-    bills: z.boolean().default(true),
-    groups: z.boolean().default(true),
-    weekly: z.boolean().default(true),
-  }).optional(),
-});
-
-// Profile
+// Profile and onboarding
 export const profilePatchSchema = z.object({
-  displayName: z.string().min(1).max(100).optional(),
-  timezone: z.string().optional(),
+  displayName: z.string().trim().min(1).max(100).optional(),
+  timezone: z.string().max(80).refine(value => {
+    try { new Intl.DateTimeFormat('en', { timeZone: value }); return !/^[+-]/.test(value); }
+    catch { return false; }
+  }).optional(),
   lifestyle: lifestyleSchema.optional(),
   theme: themeSchema.optional(),
   privacyMode: z.boolean().optional(),
@@ -363,7 +348,12 @@ export const profilePatchSchema = z.object({
     bills: z.boolean().optional(),
     groups: z.boolean().optional(),
     weekly: z.boolean().optional(),
-  }).optional(),
+  }).strict().optional(),
+}).strict();
+
+export const onboardingInputSchema = z.strictObject({
+  profile: profilePatchSchema.extend({ displayName: z.string().trim().min(1).max(100) }),
+  wallets: z.array(z.never()).max(0),
 });
 
 // Deletion

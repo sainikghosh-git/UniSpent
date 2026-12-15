@@ -1,4 +1,5 @@
-import { Router, Request, Response } from 'express';
+import type { Request, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../../config/prisma.js';
 import { logger } from '../../config/logger.js';
 
@@ -24,8 +25,8 @@ router.get('/ready', async (req: Request, res: Response) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     checks.database = true;
-  } catch (error) {
-    logger.error({ err: error, requestId: req.requestId }, 'Readiness check failed: database');
+  } catch {
+    logger.error({ requestId: req.requestId }, 'Readiness check failed: database');
   }
 
   const healthy = checks.database;

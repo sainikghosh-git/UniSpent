@@ -2,15 +2,15 @@ openapi: 3.1.0
 info:
   title: UniSpent proposed REST API
   version: 1.0.0-draft
-  description: Design-stage contract. Not implemented or integration-tested. InsForge login/verification/recovery/OAuth
-    are provider-managed; verify and document actual endpoints in Phase 0. Register static paths before parameterized
-    Express paths. Response detail, authorization, role matrix, examples and error variants must be refined per
-    operation and validated before implementation. See PRD and companion specs.
+  description: >
+    Phased application contract. See auth.yaml for Neon session operations. Send the session
+    cookie on private calls and a trusted Origin with JSON on writes. A bearer JWT alone is insufficient.
+    Financial routes remain planned. See docs/PHASE_2_IDENTITY.md for scope.
 servers:
 - url: http://localhost:4000/api/v1
   description: Proposed local API
 security:
-- bearerAuth: []
+- sessionCookie: []
 paths:
   /health:
     get:
@@ -209,7 +209,7 @@ paths:
       - Identity
       summary: Complete onboarding
       operationId: post_onboarding
-      description: Idempotent setup; opening balances use opening equity, not income.
+      description: Phase 2 accepts profile and an empty wallets array only. Financial input is rejected atomically until ledger and planning phases.
       responses:
         '200':
           description: Successful operation
@@ -6524,10 +6524,10 @@ paths:
           default: 25
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      description: Verified InsForge access token; final web cookie/session transport subject to compatibility review.
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-neon-auth.session_token
   schemas:
     MoneyPaise: &id010
       type: string
@@ -6583,10 +6583,20 @@ components:
       type: object
       properties:
         id: *id001
-        displayName: &id004
-          type: string
-          minLength: 1
-          maxLength: 100
+        suggestedCategories:
+          type: array
+          items: {type: string}
+        notificationPreferences:
+          $ref: '#/components/schemas/ProfilePatch/properties/notificationPreferences'
+        emailVerified:
+          const: true
+        displayName:
+          anyOf:
+          - type: 'null'
+          - &id004
+            type: string
+            minLength: 1
+            maxLength: 100
         onboardingComplete: *id002
         timezone:
           type: string
@@ -6632,7 +6642,13 @@ components:
         privacyMode: *id002
         notificationPreferences:
           type: object
-          additionalProperties: *id002
+          additionalProperties: false
+          properties:
+            allowance: *id002
+            budget: *id002
+            bills: *id002
+            groups: *id002
+            weekly: *id002
       additionalProperties: false
     WalletInput:
       type: object
@@ -7839,16 +7855,13 @@ components:
       type: object
       properties:
         profile:
-          $ref: '#/components/schemas/ProfilePatch'
+          allOf:
+          - $ref: '#/components/schemas/ProfilePatch'
+          - required: [displayName]
         wallets:
           type: array
-          items:
-            $ref: '#/components/schemas/WalletInput'
-        cycle:
-          $ref: '#/components/schemas/CycleInput'
-      required:
-      - profile
-      - wallets
+          maxItems: 0
+      required: [profile, wallets]
       additionalProperties: false
     AdminMetrics:
       type: object

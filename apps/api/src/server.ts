@@ -12,13 +12,11 @@ async function start(): Promise<void> {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Server started');
   });
 
-  const shutdown = async (signal: string): Promise<void> => {
+  const shutdown = (signal: string): void => {
     logger.info({ signal }, 'Shutdown signal received');
-    server.close(async () => {
+    server.close(() => {
       logger.info('HTTP server closed');
-      await disconnectPrisma();
-      logger.info('Database disconnected');
-      process.exit(0);
+      void disconnectPrisma().then(() => process.exit(0), () => process.exit(1));
     });
 
     setTimeout(() => {
@@ -29,17 +27,17 @@ async function start(): Promise<void> {
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('uncaughtException', (error) => {
-    logger.fatal({ err: error }, 'Uncaught exception');
+  process.on('uncaughtException', () => {
+    logger.fatal('Uncaught exception');
     shutdown('uncaughtException');
   });
-  process.on('unhandledRejection', (reason) => {
-    logger.fatal({ reason }, 'Unhandled rejection');
+  process.on('unhandledRejection', () => {
+    logger.fatal('Unhandled rejection');
     shutdown('unhandledRejection');
   });
 }
 
-start().catch((error) => {
-  logger.fatal({ err: error }, 'Failed to start server');
+start().catch(() => {
+  logger.fatal('Failed to start server');
   process.exit(1);
 });

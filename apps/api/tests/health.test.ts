@@ -4,8 +4,8 @@ process.env['NODE_ENV'] = 'test';
 process.env['DATABASE_URL'] = process.env['DATABASE_URL'] || 'postgresql://user:pass@localhost:5432/test?schema=unispent';
 process.env['MIGRATION_DATABASE_URL'] = process.env['DATABASE_URL'];
 process.env['WORKER_DATABASE_URL'] = process.env['DATABASE_URL'];
-process.env['NEON_AUTH_ISSUER'] = 'https://example.invalid/auth';
-process.env['NEON_AUTH_AUDIENCE'] = 'unispent';
+process.env['NEON_AUTH_ISSUER'] = 'https://example.invalid';
+process.env['NEON_AUTH_AUDIENCE'] = 'https://example.invalid';
 process.env['NEON_AUTH_JWKS_URI'] = 'https://example.invalid/.well-known/jwks.json';
 
 let server: any; let base: string;

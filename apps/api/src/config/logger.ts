@@ -3,21 +3,25 @@ import { getEnv } from './env.js';
 
 const env = getEnv();
 
-const redact = {
+export const redact = {
   paths: [
+    'req.body',
+    'req.query',
+    'req.url',
+    'password',
+    'token',
+    'otp',
+    'email',
+    'cookie',
+    'authorization',
+    '*.email',
+    '*.otp',
+    '*.cookie',
+    '*.newPassword',
+    '*.accessToken',
+    '*.refreshToken',
     'req.headers.authorization',
     'req.headers.cookie',
-    'req.body.password',
-    'req.body.currentPassword',
-    'req.body.newPassword',
-    'req.body.token',
-    'req.body.accessToken',
-    'req.body.refreshToken',
-    'req.body.secret',
-    'req.body.apiKey',
-    'req.body.creditCard',
-    'req.body.cardNumber',
-    'req.body.cvv',
     'res.headers["set-cookie"]',
     '*.password',
     '*.token',

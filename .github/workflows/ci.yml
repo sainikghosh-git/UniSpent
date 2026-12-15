@@ -12,6 +12,7 @@ jobs:
           node-version: '26.15.0'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run db:generate
       - run: npm run build
       - run: npm run typecheck
       - run: npm audit --audit-level=high

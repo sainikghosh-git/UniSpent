@@ -57,7 +57,7 @@ export const receiptStatusSchema = z.enum(['PENDING', 'CONFIRMED', 'FAILED', 'EX
 export const inputSourceSchema = z.enum(['MANUAL', 'AI', 'SCAN']);
 export const inputDraftStateSchema = z.enum(['PENDING', 'CONFIRMED', 'EXPIRED']);
 
-export const themeSchema = z.enum(['LIGHT', 'DARK']);
+export const themeSchema = z.enum(['LIGHT', 'DARK', 'SYSTEM']);
 export const lifestyleSchema = z.enum(['DAY_SCHOLAR', 'HOSTELLER', 'PG', 'OTHER']);
 export const profileStatusSchema = z.enum(['ACTIVE', 'DELETION_PENDING', 'DISABLED']);
 

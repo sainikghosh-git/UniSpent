@@ -1,0 +1,486 @@
+openapi: 3.1.0
+info:
+  title: UniSpent managed Neon authentication
+  version: 1.0.0
+  description: Companion to the 107 application operations. All writes require JSON
+    and an allowed Origin. Secure HttpOnly cookies. 202 hides account existence and
+    does not establish delivery. All auth endpoints subject to IP and account limits.
+servers:
+- url: http://localhost:4000/api/v1/auth
+paths:
+  /register:
+    post:
+      operationId: auth_register
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  writeOnly: true
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+              - email
+              - password
+              - name
+              additionalProperties: false
+      responses:
+        '202':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: ACCEPTED
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /resend:
+    post:
+      operationId: auth_resend
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+              required:
+              - email
+              additionalProperties: false
+      responses:
+        '202':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: ACCEPTED
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /verify-email:
+    post:
+      operationId: auth_verify_email
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  email:
+                    type: string
+                    format: email
+                    maxLength: 254
+                  otp:
+                    type: string
+                    pattern: ^[0-9]{6}$
+                    writeOnly: true
+                required:
+                - email
+                - otp
+                additionalProperties: false
+              - type: object
+                properties:
+                  token:
+                    type: string
+                    maxLength: 4096
+                    minLength: 1
+                    writeOnly: true
+                required:
+                - token
+                additionalProperties: false
+      responses:
+        '200':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: OK
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /login:
+    post:
+      operationId: auth_login
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  writeOnly: true
+              required:
+              - email
+              - password
+              additionalProperties: false
+      responses:
+        '200':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: OK
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /forgot-password:
+    post:
+      operationId: auth_forgot_password
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+              required:
+              - email
+              additionalProperties: false
+      responses:
+        '202':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: ACCEPTED
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /reset-password:
+    post:
+      operationId: auth_reset_password
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                otp:
+                  type: string
+                  pattern: ^[0-9]{6}$
+                  writeOnly: true
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  writeOnly: true
+              required:
+              - email
+              - otp
+              - password
+              additionalProperties: false
+      responses:
+        '200':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: OK
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /google:
+    post:
+      operationId: auth_google
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              required: []
+              additionalProperties: false
+      responses:
+        '200':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - url
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+    get:
+      operationId: google_google
+      responses:
+        '303':
+          description: Browser navigation to Neon or current profile
+        default:
+          description: Denied or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      description: Top-level direct or same-origin browser navigation only.
+  /logout:
+    post:
+      operationId: auth_logout
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                all:
+                  type: boolean
+                  default: false
+              required: []
+              additionalProperties: false
+      responses:
+        '200':
+          description: Use the cookie jar for sessions and challenges.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    required:
+                    - status
+                    properties:
+                      status:
+                        const: OK
+        default:
+          description: Validation, authentication, throttling or upstream error
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      security:
+      - sessionCookie: []
+  /callback:
+    get:
+      operationId: google_callback
+      responses:
+        '303':
+          description: Browser navigation to Neon or current profile
+        default:
+          description: Denied or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - in: query
+        name: neon_auth_session_verifier
+        schema:
+          type: string
+        required: true
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-neon-auth.session_token

@@ -1,7 +1,7 @@
 # UniSpent — Implementation Progress
 
 **Started:** 15 December 2026  
-**Status:** Phase 1 foundation complete and verified against Neon development branch. Phase 2 (identity) next. [OpenCode handoff](BACKEND_HANDOFF.md)
+**Status:** Phase 2 backend implemented. Live acceptance pending. [Identity checks and Phase 3 handoff](PHASE_2_IDENTITY.md)
 
 ## Phase Status
 
@@ -9,7 +9,7 @@
 |-------|------|--------|----------|
 | 0 — Compatibility | Neon, runtime and dependency verification | Complete for development | Development isolation, direct/pooled TLS and Prisma commit/rollback passed. Detailed proofs phased. |
 | 1 — Foundation | npm workspaces, API strict TS, configs, logging, health, migrations, shared schemas, CI | ✅ Complete | Build/lint/typecheck/test pass; 2 migrations applied on Neon dev branch; /health+/ready verified live; audit 0 vulnerabilities |
-| 2 — Identity | Provider adapter, profiles, onboarding, preferences, session checks, categories | ⬜ Not started | — |
+| 2 — Identity | Provider adapter, profiles, onboarding, preferences, session checks, categories | Partial | Development migration and isolated checks pass. Brevo delivery and real account flows outstanding. |
 | 3 — Financial Core | Ledger, wallets, opening balance, expenses/income, transfers/refunds, presets, revisions | ⬜ Not started | — |
 | 4 — Planning | Allowance cycles, budgets/safe amount, savings, recurring worker, forecast, analytics | ⬜ Not started | — |
 | 5 — Social | Friend requests, guest contacts, groups, split math, confirmation, partial settlements | ⬜ Not started | — |
@@ -19,6 +19,18 @@
 | 9 — Frontend | Approved brand, marketing/auth/onboarding, dashboard, every module, responsive UI | ⬜ Not started | — |
 | 10 — PWA + Release Audit | Install, camera/share fallback, offline shell, privacy/cache, performance, legal pages | ⬜ Not started | — |
 | 11 — Beta | Real student opt-in, usability study, feedback, stability, fixes | ⬜ Not started | — |
+
+## 15 December 2026 — Phase 2 identity
+
+- Initialized local Git and checkpointed Phase 1 as `6dfbf8a`. Both root env files excluded, mode 0600. Kept the pre-existing recovery archive untracked. No remote push, new dependencies, lockfile edits, frontend work or production access. Development-only Auth settings added to ignored local configuration without printing credentials.
+- Official Neon plugin provisioned Better Auth on development root `br-gentle-truth-bib76wi8` only. Verified email/password, mandatory signup OTP, no automatic login after verification, reset session revocation, localhost origins on 3000 and 4000, shared Google, shared email and Data API off. Checked branch and endpoint separation. No production query. Live EdDSA JWKS and shared Google redirect URI confirmed.
+- Changed apps/api/src app, server, config, health and middleware plus modules/identity. Added provider routes, session and JWT verification, structured redaction, account/IP throttles, issuer and subject checks, default opt-in preferences, 12 expense and 6 income categories, ownership checks, optimistic edits, idempotent onboarding and categories. Updated packages/shared and packages/validation schemas, config/api.env.example and CI generation.
+- Updated apps/api/prisma/schema.prisma and applied only 20261215000002_identity via guarded development prisma migrate deploy. Two prior migrations unchanged. Custom Phase 1 generated output masked the installed client and caused a generation failure. Moved only generated cache aside, restored standard output, npm run db:generate passed repeatedly. Supersedes the old generator note below.
+- Tests in apps/api/tests/{health,identity,neon-live}.test.ts and interactive mail-acceptance.mjs. See [exact commands](PHASE_2_IDENTITY.md). Sandbox initially denied socket binding. Reruns with local networking passed. Corrected an invalid fixture log level and mocked the DB cleanup in local tests. A shared auth bucket returned 429 after consecutive suites. Used separate loopback IPs for DB and live tests, retaining the actual limiter.
+- Final npm run build, npm run lint, npm run typecheck, npm audit passed with zero vulnerabilities. npm test passed 12 with 5 opt-in cases skipped, including the local readiness test allowing an unavailable DB. TEST_NEON_DB=1 suite passed 12 with 1 local rate test skipped. Real development PostgreSQL exercised concurrent bootstrap, private defaults, conflicts, preferences, disabled accounts, two-user isolation, category versions and onboarding replay. Cleaned synthetic profiles. Provider responses in this suite were simulated with test-signed EdDSA tokens.
+- TEST_NEON_AUTH=1 passed 1 live suite. Real readiness 200, invalid session, credentials, verification link, OTP and reset denied, Google challenge and 302 to Google with state. No successful live sign-in or consent claimed. Automated registration, resend, verification, expiry, recovery, callback and logout with residual JWT are fixture evidence. Real inbox delivery, valid and expired email proof, login, refresh, revocation, OAuth consent and linking remain open. Neon still showed shared SMTP on last inspection.
+- Updated contracts/openapi.yaml and contracts/postman/collection.json, added contracts/auth.yaml, docs/PHASE_2_IDENTITY.md, updated docs/DECISIONS.md and this record. Python YAML/JSON checks resolved schema references, compared all 107 application operation IDs/methods/paths to Phase 1, counted 10 companion Auth operations, 23 Postman requests and 83 unchanged financial vectors. Postman and financial workflows were not executed. node --check passed for the interactive mail test.
+- Next owner steps are linked above. Once live identity acceptance passes, Phase 3 starts with reviewed ledger constraints, atomic wallet openings against opening equity, integer-paise balance, authorization, concurrent idempotency and rollback tests. No frontend until backend approval.
 
 ## Decisions Tracker
 

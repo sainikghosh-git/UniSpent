@@ -5,7 +5,7 @@ import { getEnv } from './env.js';
 
 declare global { var prisma: PrismaClient | undefined; }
 function createPrismaClient(): PrismaClient {
-  const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL });
+  const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL, connectionTimeoutMillis: 12000 }, { schema: 'unispent' });
   return new PrismaClient({ adapter });
 }
 export const prisma: PrismaClient = globalThis.prisma ?? createPrismaClient();

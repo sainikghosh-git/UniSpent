@@ -9,8 +9,8 @@ const envSchema = z.object({
 
   // Neon PostgreSQL
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  MIGRATION_DATABASE_URL: z.string().min(1, 'MIGRATION_DATABASE_URL is required'),
-  WORKER_DATABASE_URL: z.string().min(1, 'WORKER_DATABASE_URL is required'),
+  MIGRATION_DATABASE_URL: z.string().optional(),
+  WORKER_DATABASE_URL: z.string().optional(),
 
   // Neon Auth
   NEON_AUTH_ISSUER: z.string().url().min(1, 'NEON_AUTH_ISSUER is required'),
@@ -74,11 +74,40 @@ export function getEnv(): Env {
   if (!result.success) {
     const errors = result.error.flatten().fieldErrors;
     const messages = Object.entries(errors)
-      .flatMap(([field, errs]) => errs.map(e => `${field}: ${e}`))
+      .flatMap(([field, errs]) => errs.map((e) => `${field}: ${e}`))
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${messages}`);
   }
 
+  const config = result.data;
+  const issuer = new URL(config.NEON_AUTH_JWKS_URI);
+  if (
+    issuer.protocol !== 'https:' ||
+    issuer.origin !== config.NEON_AUTH_ISSUER ||
+    config.NEON_AUTH_AUDIENCE !== issuer.origin ||
+    !issuer.pathname.endsWith('/.well-known/jwks.json') ||
+    issuer.username ||
+    issuer.password ||
+    issuer.search ||
+    issuer.hash ||
+    (config.NODE_ENV !== 'test' && !issuer.hostname.endsWith('.neon.tech'))
+  ) {
+    throw new Error('Invalid Neon Auth origin or key discovery settings');
+  }
+  const origins = [config.API_BASE_URL, ...config.ALLOWED_ORIGINS.split(',').map((x) => x.trim())];
+  for (const origin of origins) {
+    if (
+      !z.url().safeParse(origin).success ||
+      origin !== new URL(origin).origin ||
+      !(
+        origin.startsWith('https://') ||
+        (['test', 'development'].includes(config.NODE_ENV) &&
+          /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+      )
+    ) {
+      throw new Error('Invalid API or trusted origin');
+    }
+  }
   cachedEnv = result.data;
   return cachedEnv;
 }
