@@ -1,7 +1,7 @@
 # UniSpent — Implementation Progress
 
 **Started:** 15 December 2026  
-**Status:** Phase 2 backend implemented. Live acceptance pending. [Identity checks and Phase 3 handoff](PHASE_2_IDENTITY.md)
+**Status** — Development checks resumed. Live identity acceptance and staging open. [Backend handoff](BACKEND_HANDOFF.md)
 
 ## Phase Status
 
@@ -10,15 +10,77 @@
 | 0 — Compatibility | Neon, runtime and dependency verification | Complete for development | Development isolation, direct/pooled TLS and Prisma commit/rollback passed. Detailed proofs phased. |
 | 1 — Foundation | npm workspaces, API strict TS, configs, logging, health, migrations, shared schemas, CI | ✅ Complete | Build/lint/typecheck/test pass; 2 migrations applied on Neon dev branch; /health+/ready verified live; audit 0 vulnerabilities |
 | 2 — Identity | Provider adapter, profiles, onboarding, preferences, session checks, categories | Partial | Development migration and isolated checks pass. Brevo delivery and real account flows outstanding. |
-| 3 — Financial Core | Ledger, wallets, opening balance, expenses/income, transfers/refunds, presets, revisions | ⬜ Not started | — |
-| 4 — Planning | Allowance cycles, budgets/safe amount, savings, recurring worker, forecast, analytics | ⬜ Not started | — |
-| 5 — Social | Friend requests, guest contacts, groups, split math, confirmation, partial settlements | ⬜ Not started | — |
-| 6 — Intelligent Input | Rule categorization, AI parser, receipt extraction, batch confirmation, private storage, quotas | ⬜ Not started | — |
-| 7 — Services | Notification/outbox, export/report, feedback, admin, erasure/export job, monitoring | ⬜ Not started | — |
-| 8 — Staging + Backend Audit | Connect to approved staging, real email/Google/storage/DB, verify all | ⬜ Not started | — |
+| 3 — Financial Core | Ledger, wallets, opening balance, expenses/income, transfers/refunds, presets, revisions | Development verified | Ledger and concurrency evidence below |
+| 4 — Planning | Allowance cycles, budgets/safe amount, savings, recurring worker, forecast, analytics | Development verified | Planning, recurrence and dashboard tests |
+| 5 — Social | Friend requests, guest contacts, groups, split math, confirmation, partial settlements | Development verified | Consent and settlement scenarios |
+| 6 — Intelligent Input | Rule categorization, AI parser, receipt extraction, batch confirmation, private storage, quotas | Partial | Local parsing and private PNG verified |
+| 7 — Services | Notification/outbox, export/report, feedback, admin, erasure/export job, monitoring | Partial | Delivery and retention gates open |
+| 8 — Staging + Backend Audit | Connect to approved staging, real email/Google/storage/DB, verify all | Partial | Development audit only. Staging pending |
 | 9 — Frontend | Approved brand, marketing/auth/onboarding, dashboard, every module, responsive UI | ⬜ Not started | — |
 | 10 — PWA + Release Audit | Install, camera/share fallback, offline shell, privacy/cache, performance, legal pages | ⬜ Not started | — |
 | 11 — Beta | Real student opt-in, usability study, feedback, stability, fixes | ⬜ Not started | — |
+## 16 December 2026 — Backend verification checkpoint
+
+Resumed a clean workspace at 3dc5489 after checkpoints e133333 (immutable journals), a7b1d10 (planning), b9dc097 (shared finance and storage) and 2062629 (services and test harnesses). Preserved README work, history, lockfile, branding, all 26 groups, 83 vectors, 107 application operations and 10 dashboard data sources. Only development br-gentle-truth-bib76wi8 was used. No packages installed, production changes, frontend work, pushes or deployment.
+
+### Evidence and recovery
+
+- The saved full Vitest run passed health, identity, live Neon negative/discovery/Google initiation and vector files. Finance passed 9 of 10 scenarios. Its sole failure was a stale occurrence assertion. Initial HTTP coverage was 99/107. No successful full rerun is claimed. The owner requested focused resumptions only.
+- One resumed setup timed out reaching pooled PostgreSQL. Local readiness recovered to 200. Fixed both recurring assertions to use the public amountPaise field and omitted transactionId before payment. Latest focused scenarios passed for recurring crash rollback, double counting, administration, recent-session deletion request, allowance revisions, refund reversal, Postman walkthrough, exact journals and notification replay. Positive admin and deletion paths use fixture authentication and simulated revocation. Synthetic profiles are disabled after tests.
+- Combined [operation matrix](API_COVERAGE.md) shows a 2xx observation for all 107 operations. The opt-in contracts.ts checker uses Python 3 with PyYAML and the existing Ajv installation, storing only status codes and schema errors under ignored tmp. Tests checked observed JSON, paths, method names and templates, not exhaustive schema or negative-path conformance. The saved and resumed captures contained no reported schema errors. The Postman consistency test passed. Twelve ledger templates executed against Express via Vitest. Neither native Postman nor Newman ran.
+- The existing 60-case vectors file passed. Of the 83 source entries, 56 have individual vector tests. The other 27 are grouped real PostgreSQL scenarios below. The file also checked inventory, parsing, provider fallback and file/export validation. New ambiguous UPI and privacy checks passed separately. A mocked Brevo worker test passed after replacing incomplete environment mocks with validated synthetic settings. No live AI, OCR engine or application email result is claimed.
+- Development migration status reported up to date. A separate SHA-256 check found a missing CREATE SCHEMA IF NOT EXISTS line in the tracked Phase 1 init SQL. Restored that line locally and matched the applied hash byte for byte. All seven SQL files now correspond to the applied checksums. No DB history changes or migration reapplication. Aggregate development check found zero invalid journals.
+- npm run build, npm run typecheck and npm run lint passed. Corrected the lint finding for an inline Prisma type import. npm audit reported zero known vulnerabilities. Pattern scan over seven existing revisions found no matches for the tested key, URL, token and private-key patterns. This is a limited check. Environment and test scratch files are ignored.
+- Changed paths include apps/api/src/modules/finance, env config, worker, initial SQL restoration, apps/api/tests, config/api.env.example, contracts/openapi.yaml, README, DECISIONS, PHASE_2_IDENTITY, this file, BACKEND_HANDOFF and API_COVERAGE. Some service and test files were formatted from the previous checkpoint.
+
+### Financial vector index
+
+Numbering follows tests/financial-vectors.json in source order. Run apps/api/tests/vectors.test.ts together with finance.test.ts for full coverage. There are 83 covered cases across runs, not 83 independent live tests.
+
+| Grouped IDs | PostgreSQL evidence in finance.test.ts |
+|---|---|
+| 23, 46, 82, 83 | Concurrent settlement requests and confirmation, guest denial, no participant posting before consent |
+| 33–35, 70 | Worker interruption and replay, occurrence uniqueness, pause, skip, edit and explicit posting |
+| 41–44, 65 | Opposing transfers, competing expenses, identical key and conflicting payload |
+| 45, 48, 52, 53, 60, 79–81 | Concurrent reservation, completion, underfunding, cycle uniqueness, out-of-period posting, category mismatch and wallet exclusion |
+| 63 | Cross-owner posting rejected at database boundary |
+| 64, 66, 67 | Duplicate reversal, unauthorized wallet and cumulative refund denial |
+| 72, 73 | No draft write before confirmation and expiry denial |
+
+The additional exact-amount scenario reconciled V1–10 directly against committed posting lines, checked V11 refund rejection, V48 remaining funds and a zero-share correction. Debit-positive and credit-negative journal lines are intentional. V78 rejects zero postings and negative unsigned transaction inputs.
+
+### Reproduction
+
+Run from the repository root with a clean process environment. The opt-in command below is for a future full verification, including the tests that were intentionally not repeated during resumption. The local throttle test is only enabled without TEST_NEON_DB.
+
+```sh
+npm run build
+npm run typecheck
+npm run lint
+npm test
+TEST_CONTRACT=1 TEST_NEON_DB=1 TEST_NEON_AUTH=1 TEST_FINANCE=1 node --env-file=.env.storage.local --env-file=.env.local node_modules/vitest/vitest.mjs run --root apps/api
+npm audit
+```
+
+For the focused checks run the same Vitest entry point with TEST_CONTRACT=1 TEST_FINANCE=1 and tests/finance.test.ts -t followed by the scenario name. The filters used were recurring replay, scoped administration, twelve Postman, posted allowance, matches V1, and feedback and read-all replay. Also ran tests/postman.test.ts, tests/mail-worker.test.ts and the additional ambiguous UPI case in tests/vectors.test.ts.
+
+### Scope and final audit
+
+| Feature groups | Development status |
+|---|---|
+| F01–02 | Identity and onboarding implemented. Live owner acceptance pending. |
+| F03–09 | Transactions, wallets, allowance, budget, analytics, savings and recurring supported. No live scheduler. |
+| F10–11 | Connection, group, guest, split, dispute, settlement and reversal flows exercised. No automatic guest conversion. |
+| F12–14 | Rule parsing, consent controls, structured adapter, category suggestions, review and storage. Provider terms and representative OCR evaluation open. |
+| F15–19 | Forecast, simulation, lifestyle, recap, calendar and favorites available. |
+| F20–22 | Preferences, notifications, export and privacy controls. No real app mail delivery. Client masking remains a frontend obligation. |
+| F23–25 | Private responses use no-store. PWA, offline shell and fictional resettable demo remain client work. F24 settings and support implemented. Account deletion stops at blocked access and pending review. |
+| F26 | Deny-by-default aggregate metrics and feedback access. No administrative wallet or receipt reader. |
+
+Reviewed auth/session boundaries, grants, writes, group locks, uploads, exports, jobs and rate limits. Fixed reversed refund totals, explicit received allowance, stale recurring assertions and date filters, reversal of a confirmed zero share, notification replay, push flag parsing, additional UPI failure markers and raw lock retry classification. Limited email retry age to avoid delayed duplicates. Private storage proof covers a synthetic PNG only. File checks are structural and do not constitute full PDF validation or malware scanning. Production review must address upload corpus testing, unbounded per-owner list/export memory use, single-process limits, proxy and worker isolation, email quotas, restoration, retention, guest handling and deployment. No claim of security certification.
+
+**Resume here** — [Complete the owner acceptance sequence](BACKEND_HANDOFF.md#identity-acceptance) and record status-only results. Owner confirmed SMTP and Google configuration only. Before acceptance, a branch-only aggregate query showed no provider users, sessions or actual-issuer profiles. The local helper was restarted and HTTP 200 verified. After live acceptance resolve external and policy gates and obtain staging approval. Keep frontend implementation gated.
+
 
 ## 15 December 2026 — Phase 2 identity
 

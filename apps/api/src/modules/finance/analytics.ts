@@ -16,7 +16,7 @@ import {
   type DB,
   type Actor,
 } from './core';
-import { goals, budgets, signed } from './planning';
+import { goals, budgets, signed, received } from './planning';
 import { dates } from './recurring';
 import { present } from './routes';
 import { safe, forecast, compare } from './math';
@@ -101,6 +101,7 @@ export async function capacity(tx: DB, a: Actor, purchase = 0n) {
     currentCycle: c
       ? {
           ...c,
+          receivedPaise: await received(tx, ownerId, c),
           startDate: day(c.startDate),
           endExclusive: day(c.endExclusive),
           nextAllowanceDate: c.nextAllowanceDate ? day(c.nextAllowanceDate) : undefined,
@@ -136,12 +137,25 @@ export async function summarize(
   const labels = new Map(
     (await tx.category.findMany({ where: { userId: ownerId } })).map((c) => [c.id, c.label]),
   );
+  const refunds = new Set(
+    (
+      await tx.transaction.findMany({
+        where: {
+          ownerId,
+          type: 'REFUND',
+          status: 'ACTIVE',
+          effectiveDate: { gte: new Date(startDate), lt: new Date(endExclusive) },
+        },
+        select: { id: true },
+      })
+    ).map((x) => x.id),
+  );
   const fixed = new Set(
     (
       await tx.transaction.findMany({
         where: {
           ownerId,
-          source: 'RECURRING',
+          OR: [{ source: 'RECURRING' }, { refundTransaction: { source: 'RECURRING' } }],
           effectiveDate: { gte: new Date(startDate), lt: new Date(endExclusive) },
         },
         select: { id: true },
@@ -167,7 +181,7 @@ export async function summarize(
     }
     expensePaise += v;
     point.amountPaise += v;
-    if (e.eventType === 'REFUND') refundPaise -= v;
+    if (e.eventType === 'REFUND' && e.sourceId && refunds.has(e.sourceId)) refundPaise -= v;
     if (!fixed.has(e.sourceId ?? '')) discretionary += v;
     const key = e.categoryId ?? '';
     byCategory.set(key, (byCategory.get(key) ?? 0n) + v);
@@ -264,6 +278,7 @@ for (const action of [
         const overview = {
           ...report,
           comparison,
+          averageDailyPaise: report.expensePaise / BigInt(days(start, end)),
           previous: {
             startDate: prev.startDate,
             endExclusive: prev.endExclusive,

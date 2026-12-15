@@ -35,7 +35,7 @@ export function json(data: unknown) {
 }
 export const ok = (res: Response, data: unknown, status = 200) =>
   res.status(status).json({ success: true, data });
-export function list(req: Request, res: Response, rows: { id: string }[],meta?:object) {
+export function list(req: Request, res: Response, rows: { id: string }[], meta?: object) {
   const { limit, cursor } = z
     .object({ limit: z.coerce.number().int().min(1).max(100).default(25), cursor: id.optional() })
     .parse(req.query);
@@ -43,7 +43,12 @@ export function list(req: Request, res: Response, rows: { id: string }[],meta?:o
   check(!cursor || start, 'INVALID_CURSOR', 400);
   const data = rows.slice(start, start + limit),
     hasMore = start + limit < rows.length;
-  res.json({ success: true, data, ...meta, pagination: { hasMore, nextCursor: hasMore ? data.at(-1)?.id : null } });
+  res.json({
+    success: true,
+    data,
+    ...meta,
+    pagination: { hasMore, nextCursor: hasMore ? data.at(-1)?.id : null },
+  });
 }
 export function hash(data: unknown) {
   return createHash('sha256')
@@ -91,8 +96,10 @@ export async function write(req: Request, input: unknown, run: (tx: DB, a: Actor
         { timeout: 45000, maxWait: 10000 },
       );
     } catch (e) {
-      if (attempt >= 2 || !['P2034', '40P01', '40001'].includes(String((e as { code?: string }).code)))
-        throw e;
+      const failure = e as { code?: string; meta?: { code?: string } };
+      // Raw row locks may report SQLSTATE through Prisma's P2010 wrapper.
+      const code = failure.code === 'P2010' ? failure.meta?.code : failure.code;
+      if (attempt >= 2 || !['P2034', '40P01', '40001'].includes(String(code))) throw e;
       await new Promise((r) => setTimeout(r, 30 * (attempt + 1)));
     }
   }
@@ -128,7 +135,12 @@ export async function notice(
   dedupeKey: string,
   payload: Prisma.InputJsonValue,
 ) {
-  const created = await db.notification.createManyAndReturn({data:[{ownerId,type,dedupeKey,payload}],skipDuplicates:true})
-  if(created[0]&&(await db.preference.findUnique({where:{userId:ownerId}}))?.emailNotifications)
-   await db.outboxEvent.create({data:{aggregateId:created[0].id,kind:'NOTIFICATION',payload:{},nextAttempt:new Date()}})
+  const created = await db.notification.createManyAndReturn({
+    data: [{ ownerId, type, dedupeKey, payload }],
+    skipDuplicates: true,
+  });
+  if (created[0] && (await db.preference.findUnique({ where: { userId: ownerId } }))?.emailNotifications)
+    await db.outboxEvent.create({
+      data: { aggregateId: created[0].id, kind: 'NOTIFICATION', payload: {}, nextAttempt: new Date() },
+    });
 }

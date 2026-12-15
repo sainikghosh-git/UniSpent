@@ -184,9 +184,9 @@ for (const scan of [false, true])
           (f) => f.kind === v.kind && v.description?.toLowerCase().includes(f.label.toLowerCase()),
         );
         const categorySuggestion =
-          categories.find(
-            (c) => c.kind === v.kind && (c.id === fav?.categoryId || c.label === v.categorySuggestion),
-          )?.label ?? null;
+          categories.find((c) => c.kind === v.kind && c.id === fav?.categoryId)?.label ??
+          categories.find((c) => c.kind === v.kind && c.label === v.categorySuggestion)?.label ??
+          null;
         candidates.push(
           stored.parse({
             ...v,

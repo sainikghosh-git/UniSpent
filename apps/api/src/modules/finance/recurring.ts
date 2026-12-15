@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { RecurringRule } from '@prisma/client';
+import type { RecurringOccurrence, RecurringRule } from '@prisma/client';
 import { prisma as db } from '../../config/prisma';
 import {
+  range,
   check,
   activeWallet,
   found,
@@ -52,7 +53,8 @@ function view(r: RecurringRule) {
     kind: r.type,
     cadence: r.cadence === 'CUSTOM' ? 'CUSTOM_DAYS' : r.cadence,
     anchorDate: day(r.anchorDate),
-    nextDueDate:day(r.nextDue),autoPost:false,
+    nextDueDate: day(r.nextDue),
+    autoPost: false,
     categoryId: r.categoryId ?? undefined,
     intervalDays: r.intervalDays ?? undefined,
   };
@@ -90,24 +92,38 @@ export async function generate(tx: DB, ownerId: string, end: string) {
         await notice(tx, ownerId, 'BILL_DUE', 'due:' + o.id, { occurrenceId: o.id, kind: o.rule.type });
     }
 }
-function occurrence(x:import('@prisma/client').RecurringOccurrence){return {id:x.id,ruleId:x.ruleId,amountPaise:x.scheduledPaise,status:x.status,dueDate:day(x.dueDate),transactionId:x.transactionId??undefined,version:x.version}}
+function occurrence(x: RecurringOccurrence) {
+  return {
+    id: x.id,
+    ruleId: x.ruleId,
+    amountPaise: x.scheduledPaise,
+    status: x.status,
+    dueDate: day(x.dueDate),
+    transactionId: x.transactionId ?? undefined,
+    version: x.version,
+  };
+}
 const r = Router();
 r.get('/recurring/occurrences', async (req, res) => {
+  const q = range(req.query);
   const rows = await db.recurringOccurrence.findMany({
-    where: { ownerId: req.user!.id },
+    where: {
+      ownerId: req.user!.id,
+      dueDate: {
+        gte: q.startDate ? new Date(q.startDate) : undefined,
+        lt: q.endExclusive ? new Date(q.endExclusive) : undefined,
+      },
+    },
     orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
   });
-  list(
-    req,
-    res,
-    rows.map(occurrence),
-  );
+  list(req, res, rows.map(occurrence));
 });
 for (const skip of [true, false])
   r.post('/recurring/occurrences/:id/' + (skip ? 'skip' : 'confirm'), async (req, res) => {
     const oid = id.parse(req.params.id);
     const v = z
       .strictObject({
+        isAllowance: z.boolean().optional(),
         paymentMethod: z.enum(['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'OTHER']).default('OTHER'),
       })
       .parse(req.body ?? {});
@@ -134,6 +150,7 @@ for (const skip of [true, false])
               effectiveDate: day(o.dueDate),
               description: t.label,
               paymentMethod: v.paymentMethod,
+              isAllowance: v.isAllowance,
             },
             'RECURRING',
           );
@@ -143,7 +160,12 @@ for (const skip of [true, false])
       });
       return oid;
     });
-    ok(res,occurrence(await db.recurringOccurrence.findUniqueOrThrow({ where: { id: oid, ownerId: req.user!.id } })));
+    ok(
+      res,
+      occurrence(
+        await db.recurringOccurrence.findUniqueOrThrow({ where: { id: oid, ownerId: req.user!.id } }),
+      ),
+    );
   });
 r.get('/recurring', async (req, res) => {
   list(
@@ -227,8 +249,14 @@ for (const action of ['create', 'patch', 'pause', 'resume', 'archive']) {
         await activeWallet(tx, ownerId, v.walletId);
         await authorizeCategory(tx, ownerId, v.categoryId, v.kind);
         check(v.cadence !== 'CUSTOM_DAYS' || v.intervalDays, 'INTERVAL_REQUIRED', 400);
+        check(
+          v.cadence === 'CUSTOM_DAYS' || !v.intervalDays || old?.cadence === 'CUSTOM',
+          'INTERVAL_NOT_APPLICABLE',
+          422,
+        );
         const cadence = v.cadence === 'CUSTOM_DAYS' ? ('CUSTOM' as const) : v.cadence;
         let next = v.anchorDate;
+        check(next >= plus(a.now, -3660), 'SCHEDULE_RANGE_TOO_LARGE', 422);
         if (old) while (next < a.now) next = advance(v.anchorDate, next, cadence, v.intervalDays);
         const data = {
           ownerId,
@@ -238,7 +266,7 @@ for (const action of ['create', 'patch', 'pause', 'resume', 'archive']) {
           amountPaise: BigInt(v.amountPaise),
           label: v.label,
           cadence,
-          intervalDays: v.intervalDays,
+          intervalDays: cadence === 'CUSTOM' ? v.intervalDays : null,
           anchorDate: new Date(v.anchorDate),
           nextDue: new Date(next),
           timezone: v.timezone,

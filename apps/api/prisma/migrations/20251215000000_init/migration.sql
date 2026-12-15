@@ -1,4 +1,5 @@
 -- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "unispent";
 
 -- CreateEnum
 CREATE TYPE "unispent"."ProfileStatus" AS ENUM ('ACTIVE', 'DELETION_PENDING', 'DISABLED');

@@ -16,6 +16,7 @@ import {
   activeWallet,
   authorizeCategory,
   sum,
+  notice,
   json,
 } from './core';
 export const walletInput = z.strictObject({
@@ -26,6 +27,7 @@ export const walletInput = z.strictObject({
   includeInBudget: z.boolean().default(true),
 });
 export const input = z.strictObject({
+  isAllowance: z.boolean().optional(),
   kind: z.enum(['EXPENSE', 'INCOME']),
   walletId: id,
   categoryId: id.optional(),
@@ -162,13 +164,20 @@ export async function post(
   const n = BigInt(v.amountPaise),
     delta = v.kind === 'EXPENSE' ? -n : n;
   if (delta < 0n) check((await balance(db, uid, w.accountId)) >= n, 'INSUFFICIENT_FUNDS');
-  const category = await account(db, uid, v.kind, 'CATEGORY', v.categoryId);
+  check(!v.isAllowance || v.kind === 'INCOME', 'ALLOWANCE_REQUIRES_INCOME', 422);
+  const category = await account(
+    db,
+    uid,
+    v.kind,
+    v.isAllowance ? 'ALLOWANCE_INCOME' : 'CATEGORY',
+    v.categoryId,
+  );
   const txId = prior?.id ?? randomUUID(),
     effectiveDate = new Date(v.effectiveDate);
   const activeEntryId = await journal(
     db,
     uid,
-    v.kind,
+    v.isAllowance ? 'ALLOWANCE' : v.kind,
     txId,
     effectiveDate,
     [
@@ -198,6 +207,12 @@ export async function post(
       data: { ...fields, version: { increment: 1 } },
     });
   else await db.transaction.create({ data: { id: txId, ...fields, version: 1 } });
+  if (
+    v.isAllowance &&
+    !prior &&
+    (await db.preference.findUnique({ where: { userId: uid } }))?.notifyAllowance
+  )
+    await notice(db, uid, 'ALLOWANCE_RECEIVED', 'allowance:' + txId, { transactionId: txId });
   if (v.receiptId) {
     const link = await db.receipt.updateMany({
       where: {
@@ -247,6 +262,11 @@ export async function revise(
       a,
       input.parse({
         kind: old.type,
+        isAllowance:
+          patch.kind === 'EXPENSE'
+            ? false
+            : (await db.ledgerEntry.findUniqueOrThrow({ where: { id: old.activeEntryId, ownerId } }))
+                .eventType === 'ALLOWANCE',
         amountPaise: String(old.amountPaise),
         walletId: w.id,
         categoryId: old.categoryId ?? undefined,

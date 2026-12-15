@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { PrismaClient } from '@prisma/client';
-let contract:typeof import('./contracts')|undefined
+let contract: typeof import('./contracts') | undefined;
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date()),
-  users = [randomUUID(), randomUUID()];
+  users = Array.from({ length: 5 }, () => randomUUID());
 let api: string,
   server: Server,
   db: PrismaClient,
@@ -31,7 +31,8 @@ const call = async (
     },
     body: JSON.stringify(body),
   });
-  const j = await r.json();contract?.verify(method,path,r.status,j,body)
+  const j = await r.json();
+  contract?.verify(method, path, r.status, j, body);
   return { status: r.status, data: j.data, error: j.error?.code };
 };
 const success = async (...args: Parameters<typeof call>) => {
@@ -54,7 +55,7 @@ const expense = () => ({
 });
 describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integration', () => {
   beforeAll(async () => {
-    if(process.env.TEST_CONTRACT==='1')contract=await import('./contracts')
+    if (process.env.TEST_CONTRACT === '1') contract = await import('./contracts');
     const u = new URL(process.env.DATABASE_URL!);
     if (
       u.hostname !== 'ep-royal-forest-bixbnngq-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
@@ -66,7 +67,11 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     process.env.RATE_LIMIT_WRITE_PER_MINUTE = '500';
     process.env.LOG_LEVEL = 'fatal';
     vi.doMock('../src/modules/identity/provider', () => ({
-      identify: async (req: { headers: Record<string, string> }) => {
+      neon: async (path: string) => new Response(null, { status: path === 'revoke-sessions' ? 200 : 403 }),
+      cookie: () => '',
+      sessionName: 'fixture',
+      identify: async (req: { headers: Record<string, string>; authenticatedAt?: Date }) => {
+        if (req.headers['x-fixture'] === '2') req.authenticatedAt = new Date();
         const subject = users[Number(req.headers['x-fixture'])];
         if (!subject) throw Error('no fixture');
         return {
@@ -94,7 +99,8 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
         where: { subject: { in: users }, issuer: 'https://financial-fixture.invalid' },
         data: { status: 'DISABLED' },
       });
-      await db.$disconnect(); contract?.finish()
+      await db.$disconnect();
+      contract?.finish();
     }
   }, 20000);
   it('parallel transfers, expenses and idempotent retry', async () => {
@@ -186,11 +192,11 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     expect((await call('/transactions', { ...expense(), categoryId: cat.id, kind: 'INCOME' })).status).toBe(
       404,
     );
-    await success('/allowance-cycles/'+period.id)
-    await success('/allowance-cycles/'+period.id,{expectedVersion:1,carryover:true},0,'PATCH')
-    await success('/budgets/'+limit.id)
-    await success('/budgets/'+limit.id,{expectedVersion:1,limitPaise:'900'},0,'PATCH')
-    await success('/budgets/'+limit.id+'/archive',{expectedVersion:2})
+    await success('/allowance-cycles/' + period.id);
+    await success('/allowance-cycles/' + period.id, { expectedVersion: 1, carryover: true }, 0, 'PATCH');
+    await success('/budgets/' + limit.id);
+    await success('/budgets/' + limit.id, { expectedVersion: 1, limitPaise: '900' }, 0, 'PATCH');
+    await success('/budgets/' + limit.id + '/archive', { expectedVersion: 2 });
     await success('/allowance-cycles/' + period.id + '/close', { expectedVersion: 2 });
   }, 150000);
   it('recurring replay, skip, pause and immutable paid history', async () => {
@@ -209,7 +215,18 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     const occurrences = () => success('/recurring/occurrences');
     const rows = await occurrences();
     expect(rows[0].status).toBe('DUE');
-    expect(rows[0].transactionId).toBeNull();
+    expect(rows[0]).not.toHaveProperty('transactionId');
+    expect(rows[0].amountPaise).toBe(input.amountPaise);
+    await expect(
+      db.$transaction(
+        async (tx) => {
+          await generate(tx, alice, plus(date, 42));
+          throw Error('synthetic worker interruption');
+        },
+        { timeout: 20000 },
+      ),
+    ).rejects.toThrow('synthetic worker interruption');
+    expect((await occurrences()).length).toBe(rows.length);
     await db.$transaction(
       async (tx) => {
         await generate(tx, alice, plus(date, 33));
@@ -217,18 +234,31 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
       { timeout: 20000 },
     );
     expect((await occurrences()).length).toBe(rows.length);
+    const period = await success('/allowance-cycles', {
+      cadence: 'WEEKLY',
+      startDate: date,
+      endExclusive: plus(date, 7),
+    });
+    const before = await success('/budgets/safe-to-spend');
+    expect(before.fixedPaise).toBe('500');
     const confirm = () => call('/recurring/occurrences/' + rows[0].id + '/confirm', {});
     expect((await Promise.all([confirm(), confirm()])).map((x) => x.status).sort()).toEqual([200, 409]);
+    const after = await success('/budgets/safe-to-spend');
+    expect(after.fixedPaise).toBe('0');
+    expect(after.availablePaise).toBe(before.availablePaise);
+    await success('/allowance-cycles/' + period.id + '/close', { expectedVersion: 1 });
     await success('/recurring/occurrences/' + rows[1].id + '/skip', {});
-    const path = '/recurring/' + rule.id; await success(path);await success('/recurring');
+    const path = '/recurring/' + rule.id;
+    await success(path);
+    await success('/recurring');
     await success(path + '/pause', { expectedVersion: rule.version });
     await success(path + '/resume', { expectedVersion: rule.version + 1 });
     await success(path, { expectedVersion: rule.version + 2, amountPaise: '777' }, 0, 'PATCH');
     const history = await occurrences();
-    expect(history[0].scheduledPaise).toBe('500');
+    expect(history[0].amountPaise).toBe('500');
     expect(history[0].status).toBe('POSTED');
     expect(history[1].status).toBe('SKIPPED');
-    expect(history[2].scheduledPaise).toBe('777');
+    expect(history[2].amountPaise).toBe('777');
     await success(path + '/archive', { expectedVersion: rule.version + 3 });
   }, 120000);
   it('consent, private guests, concurrent partial settlement and bilateral reversal', async () => {
@@ -294,17 +324,18 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     await success(shared + '/reverse', { expectedVersion: 2, reason: 'Correction' }, 1);
     await success(shared + '/reverse', { expectedVersion: 3, reason: 'Correction' });
     expect((await success('/dashboard/overview')).balancePaise).toBe(before.balancePaise);
-    const again=await success(path+'/expenses',bill)
-    const next='/shared-expenses/'+again.id
-    await success(next+'/dispute',{expectedVersion:1,reason:'Incorrect'},1)
-    await success(next+'/reverse',{expectedVersion:2,reason:'Correction'})
-    for(const read of [path,path+'/expenses',path+'/balances','/groups','/settlements'])await success(read)
-    await success(member+'/'+participant,{},0,'DELETE')
-    const fresh=await success(path+'/invite',{email})
-    await success('/invitations/decline',{token:fresh.id},1)
-    await success(path,{label:'Updated',expectedVersion:1},0,'PATCH')
-    await success(path+'/archive',{expectedVersion:2})
-    await success('/friends/'+friend.id,{},0,'DELETE')
+    const again = await success(path + '/expenses', bill);
+    const next = '/shared-expenses/' + again.id;
+    await success(next + '/dispute', { expectedVersion: 1, reason: 'Incorrect' }, 1);
+    await success(next + '/reverse', { expectedVersion: 2, reason: 'Correction' });
+    for (const read of [path, path + '/expenses', path + '/balances', '/groups', '/settlements'])
+      await success(read);
+    await success(member + '/' + participant, {}, 0, 'DELETE');
+    const fresh = await success(path + '/invite', { email });
+    await success('/invitations/decline', { token: fresh.id }, 1);
+    await success(path, { label: 'Updated', expectedVersion: 1 }, 0, 'PATCH');
+    await success(path + '/archive', { expectedVersion: 2 });
+    await success('/friends/' + friend.id, {}, 0, 'DELETE');
   }, 200000);
   it.skipIf(!process.env.NEON_STORAGE_SECRET_ACCESS_KEY)(
     'private storage upload, signed download and deletion',
@@ -322,7 +353,8 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
           headers: { Origin: 'http://localhost:4000', 'x-fixture': '0', 'Idempotency-Key': randomUUID() },
           body: form,
         });
-        const j = await r.json();contract?.verify('POST','/receipts',r.status,j)
+        const j = await r.json();
+        contract?.verify('POST', '/receipts', r.status, j);
         return { status: r.status as number, id: j.data?.id as string, error: j.error?.code };
       }
       expect((await upload(image)).status).toBe(403);
@@ -335,7 +367,8 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
         expect((await upload(image)).status).toBe(409);
         expect((await call(path + '/download', undefined, 1)).status).toBe(404);
         expect((await call(path, {}, 1, 'DELETE')).status).toBe(404);
-        await success(path);const link = await success(path + '/download');
+        await success(path);
+        const link = await success(path + '/download');
         const raw = await fetch(link.url.split('?')[0]).catch(() => null);
         expect(raw?.status).toBeOneOf([401, 403, 404]);
         const response = await fetch(link.url).catch(() => null);
@@ -405,57 +438,313 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     await db.inputDraft.update({ where: { id: failed.draftId }, data: { expiresAt: new Date(0) } });
     expect((await approve(failed)).error).toBe('DRAFT_CLOSED');
   }, 120000);
-it('export privacy, notification retries, support and restricted admin',async()=>{
- const {tick}=await import('../src/modules/finance/jobs')
- await success('/me',{privacyMode:true,notificationPreferences:{weekly:true}},0,'PATCH')
- await tick(alice);await tick(alice)
- const items=await success('/notifications')
- expect(items.filter((x:{type:string})=>x.type==='WEEKLY_RECAP')).toHaveLength(1)
- const mark='/notifications/'+items[0].id+'/read'
- expect((await call(mark,{},1)).status).toBe(404)
- await success(mark,{})
- await success('/notifications/read-all',{})
- expect((await call('/admin/feedback')).status).toBe(403)
- expect((await call('/admin/metrics')).status).toBe(403)
- expect((await call('/account',{confirm:true},0,'DELETE')).status).toBe(403)
- await success('/feedback',{type:'SUPPORT',message:'Test only'})
- await success('/contact',{type:'BUG',message:'Synthetic test'})
- await success('/transactions',{...expense(),description:'=SUM(1,2)'})
- const path='/reports/exports'
- expect((await call(path,{scope:'TRANSACTIONS',format:'CSV'})).status).toBe(403)
- for(const format of ['CSV','PDF','JSON']){
- const job=await success(path,{format,scope:format==='JSON'?'PERSONAL_DATA':'TRANSACTIONS',confirmUnmasked:true})
- await success(path+'/'+job.id);const url=path+'/'+job.id+'/download'
- expect((await call(url,undefined,1)).status).toBe(404)
- const result=await fetch(api+url,{headers:{'x-fixture':'0'}})
- contract?.verify('GET',url,result.status,null);expect(result.status).toBe(200)
- const body=await result.text()
- if(format==='PDF')expect(body.startsWith('%PDF-')).toBe(true)
- if(format==='CSV')expect(body.includes("'=SUM")).toBe(true)
- if(format==='JSON')expect(JSON.parse(body).profile.id).toBe(alice)
- }
-},120000)
-it('application contract and CRUD workflows',async()=>{
- await success('/onboarding',{profile:{displayName:'Fixture'},wallets:[{...wallet('Start'),openingBalancePaise:'0'}]},1)
- for(const path of ['health','ready','wallets','categories','transactions','allowance-cycles','budgets','savings','budgets/forecast','analytics/overview','analytics/calendar','analytics/trends','analytics/weekly-recap'])await success('/'+path)
- const w=await success('/wallets',{...wallet('Empty'),openingBalancePaise:'0'})
- const path='/wallets/'+w.id
- await success(path,{name:'Other',expectedVersion:1},0,'PATCH')
- const adjustment=await success(path+'/adjust',{deltaPaise:'12',reason:'Reconcile',effectiveDate:date})
- await success('/transactions/'+adjustment.id)
- await success(path+'/adjust',{deltaPaise:'-12',reason:'Reconcile',effectiveDate:date})
- await success(path+'/archive',{expectedVersion:2})
- const category=await success('/categories',{label:'Misc',kind:'EXPENSE'})
- const cat='/categories/'+category.id
- await success(cat)
- await success(cat,{expectedVersion:1,label:'Miscellaneous'},0,'PATCH')
- await success(cat+'/archive',{expectedVersion:2})
- const favorite=await success('/favorites',{label:'Coffee',transaction:expense()})
- await success('/favorites')
- await success('/favorites/'+favorite.id,{},0,'DELETE')
- const goal=await success('/savings',{label:'Small',targetPaise:'100'})
- await success('/savings/'+goal.id,{label:'Edited',expectedVersion:1},0,'PATCH')
- const draft=await success('/ai/parse-expense',{text:'10 tea'})
- await success('/input-drafts/'+draft.draftId,{},0,'DELETE')
-},180000)
+  it('export privacy, notification retries, support and restricted admin', async () => {
+    const { tick } = await import('../src/modules/finance/jobs');
+    await success('/me', { privacyMode: true, notificationPreferences: { weekly: true } }, 0, 'PATCH');
+    await tick(alice);
+    await tick(alice);
+    const items = await success('/notifications');
+    expect(items.filter((x: { type: string }) => x.type === 'WEEKLY_RECAP')).toHaveLength(1);
+    const mark = '/notifications/' + items[0].id + '/read';
+    expect((await call(mark, {}, 1)).status).toBe(404);
+    await success(mark, {});
+    await success('/notifications/read-all', {});
+    expect((await call('/admin/feedback')).status).toBe(403);
+    expect((await call('/admin/metrics')).status).toBe(403);
+    expect((await call('/account', { confirm: true }, 0, 'DELETE')).status).toBe(403);
+    await success('/feedback', { type: 'SUPPORT', message: 'Test only' });
+    await success('/contact', { type: 'BUG', message: 'Synthetic test' });
+    await success('/transactions', { ...expense(), description: '=SUM(1,2)' });
+    const path = '/reports/exports';
+    expect((await call(path, { scope: 'TRANSACTIONS', format: 'CSV' })).status).toBe(403);
+    for (const format of ['CSV', 'PDF', 'JSON']) {
+      const job = await success(path, {
+        format,
+        scope: format === 'JSON' ? 'PERSONAL_DATA' : 'TRANSACTIONS',
+        confirmUnmasked: true,
+      });
+      await success(path + '/' + job.id);
+      const url = path + '/' + job.id + '/download';
+      expect((await call(url, undefined, 1)).status).toBe(404);
+      const result = await fetch(api + url, { headers: { 'x-fixture': '0' } });
+      contract?.verify('GET', url, result.status, null);
+      expect(result.status).toBe(200);
+      const body = await result.text();
+      if (format === 'PDF') expect(body.startsWith('%PDF-')).toBe(true);
+      if (format === 'CSV') expect(body.includes("'=SUM")).toBe(true);
+      if (format === 'JSON') expect(JSON.parse(body).profile.id).toBe(alice);
+    }
+  }, 120000);
+  it('application contract and CRUD workflows', async () => {
+    await success(
+      '/onboarding',
+      { profile: { displayName: 'Fixture' }, wallets: [{ ...wallet('Start'), openingBalancePaise: '0' }] },
+      1,
+    );
+    for (const path of [
+      'health',
+      'ready',
+      'wallets',
+      'categories',
+      'transactions',
+      'allowance-cycles',
+      'budgets',
+      'savings',
+      'budgets/forecast',
+      'analytics/overview',
+      'analytics/calendar',
+      'analytics/trends',
+      'analytics/weekly-recap',
+    ])
+      await success('/' + path);
+    const w = await success('/wallets', { ...wallet('Empty'), openingBalancePaise: '0' });
+    const path = '/wallets/' + w.id;
+    await success(path, { name: 'Other', expectedVersion: 1 }, 0, 'PATCH');
+    const adjustment = await success(path + '/adjust', {
+      deltaPaise: '12',
+      reason: 'Reconcile',
+      effectiveDate: date,
+    });
+    await success('/transactions/' + adjustment.id);
+    await success(path + '/adjust', { deltaPaise: '-12', reason: 'Reconcile', effectiveDate: date });
+    await success(path + '/archive', { expectedVersion: 2 });
+    const category = await success('/categories', { label: 'Misc', kind: 'EXPENSE' });
+    const cat = '/categories/' + category.id;
+    await success(cat);
+    await success(cat, { expectedVersion: 1, label: 'Miscellaneous' }, 0, 'PATCH');
+    await success(cat + '/archive', { expectedVersion: 2 });
+    const favorite = await success('/favorites', { label: 'Coffee', transaction: expense() });
+    await success('/favorites');
+    await success('/favorites/' + favorite.id, {}, 0, 'DELETE');
+    const goal = await success('/savings', { label: 'Small', targetPaise: '100' });
+    await success('/savings/' + goal.id, { label: 'Edited', expectedVersion: 1 }, 0, 'PATCH');
+    const draft = await success('/ai/parse-expense', { text: '10 tea' });
+    await success('/input-drafts/' + draft.draftId, {}, 0, 'DELETE');
+  }, 180000);
+  it('scoped administration and recently authenticated deletion request', async () => {
+    const { getEnv } = await import('../src/config/env');
+    const env = getEnv(),
+      previous = env.ADMIN_PROFILE_IDS;
+    try {
+      env.ADMIN_PROFILE_IDS = bob;
+      const metrics = await success('/admin/metrics', undefined, 1);
+      expect(metrics.activeAccounts).toBeGreaterThan(0);
+      const feedback = await success('/admin/feedback', undefined, 1);
+      expect(feedback.every((r: object) => !('contactEmail' in r) && !('ownerId' in r))).toBe(true);
+    } finally {
+      env.ADMIN_PROFILE_IDS = previous;
+    }
+    const profile = await success('/me', undefined, 2);
+    const result = await success('/account', { confirm: true }, 2, 'DELETE');
+    expect(result.status).toBe('PENDING');
+    expect((await call('/me', undefined, 2)).status).toBe(403);
+    expect(await db.deletionJob.count({ where: { ownerId: profile.id, status: 'PENDING' } })).toBe(1);
+  }, 45000);
+  it('executes the twelve Postman ledger request templates against Express', async () => {
+    const { readFileSync } = await import('node:fs');
+    const collection = JSON.parse(
+      readFileSync(new URL('../../../contracts/postman/collection.json', import.meta.url), 'utf8'),
+    );
+    const variables: Record<string, string> = { today: date, baseUrl: '' };
+    const resolve = (s: string) =>
+      s.replace(/\{\{(\w+)\}\}/g, (_, key) => {
+        if (!(key in variables)) throw Error('Missing ' + key);
+        return variables[key]!;
+      });
+    const steps = collection.item.find(
+      (x: { name: string }) => x.name === 'Development ledger walkthrough',
+    ).item;
+    expect(steps).toHaveLength(12);
+    for (const { name, request } of steps) {
+      const path = resolve(request.url);
+      expect(path).toMatch(/^\/[a-z]/);
+      const result = await call(
+        path,
+        request.body ? JSON.parse(resolve(request.body.raw)) : undefined,
+        0,
+        request.method,
+      );
+      expect(result.status, name).toBe(['post_wallets', 'post_transactions'].includes(name) ? 201 : 200);
+      if (name === 'post_wallets') variables.walletId = result.data.id;
+      if (name === 'post_transactions') variables.transactionId = result.data.id;
+      if (name === 'get_transactions_id') expect(result.data.walletId).toBe(variables.walletId);
+    }
+  }, 90000);
+  it('posted allowance, revision, refund reversal and budget horizon reconcile to the ledger', async () => {
+    const { plus } = await import('../src/modules/finance/core');
+    const period = await success('/allowance-cycles', {
+      startDate: date,
+      endExclusive: plus(date, 30),
+      nextAllowanceDate: plus(date, 5),
+      cadence: 'IRREGULAR',
+      expectedPaise: '500000',
+    });
+    const path = '/allowance-cycles/' + period.id;
+    const start = await success('/dashboard/overview');
+    expect(period.receivedPaise).toBe('0');
+    expect(start.safeToSpend.daysRemaining).toBe(5);
+    const income = await success('/transactions', {
+      ...expense(),
+      kind: 'INCOME',
+      amountPaise: '400000',
+      isAllowance: true,
+    });
+    expect(income.isAllowance).toBe(true);
+    await success('/transactions/' + income.id, { expectedVersion: 1, amountPaise: '500000' }, 0, 'PATCH');
+    expect((await success(path)).receivedPaise).toBe('500000');
+    expect((await call('/transactions', { ...expense(), isAllowance: true })).status).toBe(422);
+    const expenseRow = await success('/transactions', expense());
+    const refund = await success('/transactions/' + expenseRow.id + '/refunds', {
+      amountPaise: '100',
+      effectiveDate: date,
+      walletId: a,
+    });
+    await success('/transactions/' + refund.id, { expectedVersion: 1, reason: 'Mistake' }, 0, 'DELETE');
+    const dashboard = await success('/dashboard/overview');
+    expect(dashboard.refundPaise).toBe(start.refundPaise);
+    expect(dashboard.currentCycle.receivedPaise).toBe('500000');
+    expect(BigInt(dashboard.incomePaise) - BigInt(start.incomePaise)).toBe(500000n);
+    expect(BigInt(dashboard.safeToSpend.availablePaise) - BigInt(start.safeToSpend.availablePaise)).toBe(
+      499000n,
+    );
+    await success(path + '/close', { expectedVersion: 1 });
+  }, 90000);
+  it('matches V1 through V11 to committed journals and V48 to simultaneous reservations', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vectors = JSON.parse(
+      readFileSync(new URL('../../../tests/financial-vectors.json', import.meta.url), 'utf8'),
+    ).vectors;
+    const ledger = Object.values(vectors.ledger_invariants) as { expected: Record<string, string> }[];
+    const me = (await success('/me', undefined, 3)).id,
+      peer = (await success('/me', undefined, 4)).id;
+    const callAs = (path: string, body?: object) => success(path, body, 3);
+    async function verify(index: number, ownerId: string, eventType: string, sourceId: string) {
+      const entry = await db.ledgerEntry.findFirstOrThrow({
+        where: { ownerId, eventType, sourceId },
+        include: { postings: { include: { account: true } } },
+      });
+      const net = (type: string) =>
+        entry.postings.reduce(
+          (n, p) => n + (p.account.type === type || p.account.purpose === type ? p.signedPaise : 0n),
+          0n,
+        );
+      const actual: Record<string, bigint> = {
+        walletDeltaPaise: net('WALLET'),
+        combinedWalletDeltaPaise: net('WALLET'),
+        expenseDeltaPaise: net('EXPENSE'),
+        incomeDeltaPaise: -net('INCOME'),
+        receivableDeltaPaise: net('SPLIT_RECEIVABLE'),
+        payableIncreasePaise: -net('SPLIT_PAYABLE'),
+        payableDecreasePaise: net('SPLIT_PAYABLE'),
+      };
+      for (const [field, expected] of Object.entries(ledger[index - 1]!.expected))
+        expect(String(actual[field]), 'V' + index + ' ' + field).toBe(expected);
+    }
+    const w = (await callAs('/wallets', { ...wallet('Vector'), openingBalancePaise: '500000' })).id;
+    const second = (await callAs('/wallets', { ...wallet('Other'), openingBalancePaise: '0' })).id;
+    const peerWallet = (await success('/wallets', wallet('Participant'), 4)).id;
+    await verify(1, me, 'OPENING', w);
+    const target = await callAs('/savings', { label: 'Test', targetPaise: '500000' });
+    await Promise.all(
+      [1, 2].map(() => callAs('/savings/' + target.id + '/reserve', { walletId: w, amountPaise: '200000' })),
+    );
+    expect((await callAs('/budgets/safe-to-spend')).availablePaise).toBe(
+      String(vectors.savings_reservations.two_concurrent_reservations.expected_available_after),
+    );
+    const record = { walletId: w, effectiveDate: date, paymentMethod: 'CASH' };
+    const income = await callAs('/transactions', {
+      ...record,
+      kind: 'INCOME',
+      isAllowance: true,
+      amountPaise: '500000',
+    });
+    await verify(2, me, 'ALLOWANCE', income.id);
+    const paid = await callAs('/transactions', { ...record, kind: 'EXPENSE', amountPaise: '10000' });
+    await verify(3, me, 'EXPENSE', paid.id);
+    const transfer = await callAs('/transfers', {
+      fromWalletId: w,
+      toWalletId: second,
+      effectiveDate: date,
+      amountPaise: '50000',
+    });
+    await verify(4, me, 'TRANSFER', transfer.id);
+    const refund = (amountPaise: string) => ({ walletId: w, effectiveDate: date, amountPaise });
+    const route = '/transactions/' + paid.id + '/refunds';
+    expect((await call(route, refund('12000'), 3)).error).toBe('REFUND_CAP_EXCEEDED');
+    await verify(5, me, 'REFUND', (await callAs(route, refund('3000'))).id);
+    const g = await callAs('/groups', { label: 'Four' }),
+      base = '/groups/' + g.id;
+    const invite = await callAs(base + '/invite', { email: users[4] + '@example.invalid' });
+    await success('/invitations/accept', { token: invite.id }, 4);
+    for (const displayName of ['One', 'Two']) {
+      const guest = await callAs('/friends/guests', { displayName });
+      await callAs(base + '/members', { guestContactId: guest.id });
+    }
+    const members = await callAs(base + '/members');
+    const payer = members.find((m: { isSelf: boolean }) => m.isSelf).id;
+    const other = members.find(
+      (m: { role: string; status: string }) => m.role === 'MEMBER' && m.status === 'ACTIVE',
+    ).id;
+    const split = {
+      walletId: w,
+      payerMemberId: payer,
+      amountPaise: '120000',
+      mode: 'EQUAL',
+      effectiveDate: date,
+      shares: members.map((m: { id: string }) => ({ memberId: m.id })),
+    };
+    const bill = await callAs(base + '/expenses', split);
+    const stored = await db.bill.findUniqueOrThrow({ where: { id: bill.id } });
+    await verify(6, me, 'SHARED_EXPENSE', stored.transactionId);
+    await success('/shared-expenses/' + bill.id + '/confirm', { expectedVersion: 1 }, 4);
+    const obligation = bill.shares.find((s: { memberId: string }) => s.memberId === other).obligationId;
+    await verify(7, peer, 'ACCEPT_SHARE', obligation);
+    const settlement = await success(
+      '/settlements',
+      {
+        groupId: g.id,
+        walletId: peerWallet,
+        payerMemberId: other,
+        receiverMemberId: payer,
+        effectiveDate: date,
+        amountPaise: '30000',
+      },
+      4,
+    );
+    await callAs('/settlements/' + settlement.id + '/confirm', { expectedVersion: 1, walletId: w });
+    await verify(8, me, 'SETTLEMENT', settlement.id);
+    await verify(9, peer, 'SETTLEMENT', settlement.id);
+    await verify(
+      10,
+      me,
+      'INCOME',
+      (await callAs('/transactions', { ...record, kind: 'INCOME', amountPaise: '250000' })).id,
+    );
+    const zero = await callAs(base + '/expenses', {
+      ...split,
+      mode: 'EXACT',
+      shares: [
+        { memberId: payer, amountPaise: '120000' },
+        { memberId: other, amountPaise: '0' },
+      ],
+    });
+    await success('/shared-expenses/' + zero.id + '/confirm', { expectedVersion: 1 }, 4);
+    await callAs('/shared-expenses/' + zero.id + '/reverse', { expectedVersion: 2, reason: 'Correction' });
+  }, 200000);
+  it('feedback and read-all replay leave later notifications untouched', async () => {
+    const key = randomUUID();
+    const feedback = () =>
+      success('/feedback', { type: 'SUPPORT', message: 'Delivery check' }, 0, 'POST', key);
+    expect((await feedback()).id).toBe((await feedback()).id);
+    const read = () => success('/notifications/read-all', {}, 0, 'POST', key);
+    const first = await read();
+    const n = await db.notification.create({
+      data: { type: 'GROUP_UPDATE', ownerId: alice, dedupeKey: randomUUID(), payload: {} },
+    });
+    expect((await read()).count).toBe(first.count);
+    const path = '/notifications/' + n.id + '/read';
+    expect((await call(path, {}, 1)).status).toBe(404);
+    expect((await db.notification.findUniqueOrThrow({ where: { id: n.id } })).readAt).toBeNull();
+    await success(path, {});
+  }, 60000);
 });

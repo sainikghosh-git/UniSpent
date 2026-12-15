@@ -155,7 +155,14 @@ async function detail(ownerId: string, tid: string) {
       },
     }),
   );
-  return present(t);
+  return {
+    ...present(t),
+    isAllowance:
+      t.type === 'INCOME' &&
+      !!t.activeEntryId &&
+      (await db.ledgerEntry.findUniqueOrThrow({ where: { id: t.activeEntryId, ownerId } })).eventType ===
+        'ALLOWANCE',
+  };
 }
 export const filters = z.strictObject({
   startDate: date.optional(),
@@ -347,7 +354,7 @@ r.post('/favorites', async (req, res) => {
       })
     ).id;
   });
-  ok(res, { id: fid,version:1, ...v }, 201);
+  ok(res, { id: fid, version: 1, ...v }, 201);
 });
 r.get('/favorites', async (req, res) => {
   list(
@@ -356,7 +363,8 @@ r.get('/favorites', async (req, res) => {
     (await db.favorite.findMany({ where: { ownerId: req.user!.id }, orderBy: { id: 'asc' } })).map((x) => ({
       id: x.id,
       label: x.label,
-      transaction: x.template,version:1,
+      transaction: x.template,
+      version: 1,
     })),
   );
 });

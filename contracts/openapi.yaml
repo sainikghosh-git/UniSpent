@@ -3700,7 +3700,7 @@ paths:
           application/json:
             schema:
               type: object
-              properties: {paymentMethod: {type: string, enum: [UPI, CASH, CARD, BANK_TRANSFER, OTHER]}}
+              properties: {isAllowance: {type: boolean}, paymentMethod: {type: string, enum: [UPI, CASH, CARD, BANK_TRANSFER, OTHER]}}
               additionalProperties: false
       responses:
         '200':
@@ -3818,6 +3818,11 @@ paths:
       summary: Dashboard summary
       operationId: get_dashboard_overview
       description: Apply module business rules, ownership checks and validation defined in accompanying specs.
+      parameters:
+      - {name: walletId, in: query, schema: {type: string, format: uuid}}
+      - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+      - {name: startDate, in: query, schema: {type: string, format: date}}
+      - {name: endExclusive, in: query, schema: {type: string, format: date}}
       responses:
         '200':
           description: Successful operation
@@ -3904,6 +3909,8 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: walletId, in: query, schema: {type: string, format: uuid}}
+      - {name: categoryId, in: query, schema: {type: string, format: uuid}}
       - name: startDate
         in: query
         schema: *id003
@@ -3957,6 +3964,8 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: walletId, in: query, schema: {type: string, format: uuid}}
+      - {name: categoryId, in: query, schema: {type: string, format: uuid}}
       - name: startDate
         in: query
         schema: *id003
@@ -4010,6 +4019,8 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: walletId, in: query, schema: {type: string, format: uuid}}
+      - {name: categoryId, in: query, schema: {type: string, format: uuid}}
       - name: startDate
         in: query
         schema: *id003
@@ -4063,6 +4074,8 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: walletId, in: query, schema: {type: string, format: uuid}}
+      - {name: categoryId, in: query, schema: {type: string, format: uuid}}
       - name: startDate
         in: query
         schema: *id003
@@ -5296,6 +5309,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: groupId, in: query, schema: {type: string, format: uuid}}
       - name: cursor
         in: query
         schema:
@@ -6789,6 +6803,7 @@ components:
     TransactionInput:
       type: object
       properties:
+        isAllowance: *id002
         merchant: *id004
         notes: {type: string, maxLength: 500}
         kind: &id013
@@ -6822,6 +6837,7 @@ components:
     Transaction:
       type: object
       properties:
+        isAllowance: *id002
         merchant: *id004
         notes: {type: string, maxLength: 500}
         id: *id001
@@ -6861,6 +6877,7 @@ components:
     TransactionPatch:
       type: object
       properties:
+        isAllowance: *id002
         merchant: *id004
         notes: {type: string, maxLength: 500}
         kind: *id013
@@ -6950,6 +6967,7 @@ components:
     Cycle:
       type: object
       properties:
+        receivedPaise: *id010
         id: *id001
         startDate: *id003
         endExclusive: *id003

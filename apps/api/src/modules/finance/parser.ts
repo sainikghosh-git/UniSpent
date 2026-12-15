@@ -36,7 +36,7 @@ export function minimize(text: string) {
 export function parseOne(raw: string, today: string, scan = false) {
   const text = raw.normalize('NFKC').replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406));
   const denied =
-    /fail|pending|revers|declin|cancel|processing|unsuccess|not (?:paid|successful)|refund|असफल|लंबित|वापस/i.test(
+    /fail|pending|revers|declin|cancel|processing|unsuccess|unpaid|not (?:paid|successful|completed)|refund|असफल|लंबित|वापस|विफल|रद्द|प्रक्रियाधीन/i.test(
       text,
     );
   const sourceStatus = denied ? 'BLOCKED' : /success|paid|completed|सफल/i.test(text) ? 'SUCCESS' : 'UNKNOWN';

@@ -135,15 +135,29 @@ export async function goals(tx: DB, ownerId: string) {
     })),
   }));
 }
+export async function received(tx: DB, ownerId: string, c: { startDate: Date; endExclusive: Date }) {
+  const total = await tx.ledgerPosting.aggregate({
+    where: {
+      ownerId,
+      account: { purpose: 'ALLOWANCE_INCOME' },
+      entry: { effectiveDate: { gte: c.startDate, lt: c.endExclusive } },
+    },
+    _sum: { signedPaise: true },
+  });
+  return -(total._sum.signedPaise ?? 0n);
+}
 export async function cycles(tx: DB, ownerId: string) {
-  return (await tx.allowanceCycle.findMany({ where: { ownerId }, orderBy: { startDate: 'desc' } })).map(
-    (c) => ({
-      ...c,
-      startDate: day(c.startDate),
-      endExclusive: day(c.endExclusive),
-      nextAllowanceDate: c.nextAllowanceDate ? day(c.nextAllowanceDate) : undefined,
-      expectedPaise: c.expectedPaise ?? undefined,
-    }),
+  return Promise.all(
+    (await tx.allowanceCycle.findMany({ where: { ownerId }, orderBy: { startDate: 'desc' } })).map(
+      async (c) => ({
+        ...c,
+        receivedPaise: await received(tx, ownerId, c),
+        startDate: day(c.startDate),
+        endExclusive: day(c.endExclusive),
+        nextAllowanceDate: c.nextAllowanceDate ? day(c.nextAllowanceDate) : undefined,
+        expectedPaise: c.expectedPaise ?? undefined,
+      }),
+    ),
   );
 }
 const r = Router();
@@ -289,8 +303,12 @@ for (const [path, get] of [
           }
           return tid!;
         });
-        const row=found((await get(db, req.user!.id)).find((x) => x.id === ref))
-ok(res,archive&&path==='budgets'?{id:ref,version:row.version,status:'ARCHIVED'}:row, create ? 201 : 200);
+        const row = found((await get(db, req.user!.id)).find((x) => x.id === ref));
+        ok(
+          res,
+          archive && path === 'budgets' ? { id: ref, version: row.version, status: 'ARCHIVED' } : row,
+          create ? 201 : 200,
+        );
       },
     );
   }

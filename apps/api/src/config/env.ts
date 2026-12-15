@@ -37,8 +37,8 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
-  BREVO_API_KEY:z.string().optional(),
-  ADMIN_PROFILE_IDS:z.string().default(''),
+  BREVO_API_KEY: z.string().optional(),
+  ADMIN_PROFILE_IDS: z.string().default(''),
   EMAIL_FROM: z.string().email().optional(),
 
   // Google OAuth (Neon Auth managed)
@@ -63,7 +63,7 @@ const envSchema = z.object({
   // Logging & monitoring
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   SENTRY_DSN: z.string().optional(),
-  PUSH_ENABLED: z.coerce.boolean().default(false),
+  PUSH_ENABLED: z.stringbool().default(false),
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
 });

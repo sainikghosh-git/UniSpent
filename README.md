@@ -285,13 +285,13 @@ Templates: [`config/api.env.example`](config/api.env.example) (backend) and [`co
 | `NODE_ENV`, `PORT`, `APP_URL`, `API_BASE_URL`, `ALLOWED_ORIGINS` | Server/runtime settings | Dev defaults provided |
 | `DATABASE_URL` | Pooled Neon PostgreSQL URL (API runtime, least-privilege role) | **Yes** |
 | `MIGRATION_DATABASE_URL` / `DIRECT_URL` | Direct (non-pooled) URL for migrations (owns `unispent` schema) | **Yes** for migrations |
-| `WORKER_DATABASE_URL` | Worker database role connection | **Yes** |
+| `WORKER_DATABASE_URL` | Reserved for a dedicated deployment role | Development worker uses the restricted pooled connection |
 | `NEON_AUTH_ISSUER`, `NEON_AUTH_AUDIENCE`, `NEON_AUTH_JWKS_URI` | Neon Auth JWT verification | **Yes** |
 | `NEON_PROJECT_ID`, `AUTH_MODE=neon` | Project/auth configuration | Project ID optional |
-| `NEON_STORAGE_BUCKET`, `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_ACCESS_KEY_ID`, `NEON_STORAGE_SECRET_ACCESS_KEY`, `NEON_STORAGE_REGION` | Private receipt storage (S3-compatible, server-only credentials) | Optional until storage phase |
-| `SMTP_HOST/PORT/USER/PASSWORD`, `EMAIL_FROM` | Brevo transactional email | Optional until live acceptance |
+| `NEON_STORAGE_BUCKET`, `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_ACCESS_KEY_ID`, `NEON_STORAGE_SECRET_ACCESS_KEY`, `NEON_STORAGE_REGION`, `NEON_STORAGE_READ_ID`, `NEON_STORAGE_READ_SECRET`, `RECEIPT_HMAC_KEY` | Private receipt storage (S3-compatible, server-only credentials) | Optional until storage phase |
+| `BREVO_API_KEY`, `EMAIL_FROM` | Opt-in application email. Auth SMTP stays in Neon | Optional until live acceptance |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (via Neon Auth) | Optional |
-| `AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, limits | Provider-independent AI adapter (disabled by default) | Optional |
+| `AI_ENABLED`, `AI_ENDPOINT`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, limits | Provider-independent AI adapter (disabled by default) | Optional |
 | `LOG_LEVEL`, `SENTRY_DSN`, push/VAPID keys | Logging, monitoring, push | Optional |
 
 Configure secrets in ignored local env files (e.g. `.env.local`, mode `0600`) or your platform secret manager — never in Git, prompts, logs, or browser bundles (`NEXT_PUBLIC_*` must never contain secrets).
@@ -305,10 +305,10 @@ Recorded results (see [PROGRESS](docs/PROGRESS.md) for exact commands):
 - Foundation: build/lint/typecheck pass; health tests 3/3; live `/ready` verified against Neon.
 - Identity: `npm test` passed 12 cases (5 opt-in skipped); `TEST_NEON_DB=1` passed 12 against real PostgreSQL (concurrent bootstrap, isolation, conflicts, onboarding replay); one live-auth suite passed (readiness, denied flows, Google redirect).
 - Finance/planning/social: filtered development suites passed on real PostgreSQL covering double-entry invariants, concurrent reservations and settlements, refund caps, rollback, duplicate detection, private-storage denial/expiry, and draft confirmation.
-- The repo also carries **83 approved financial test vectors** (`tests/financial-vectors.json`) — these are specification vectors used to seed tests, not by themselves executed passing tests.
+- [Verification evidence](docs/BACKEND_HANDOFF.md) covers 83 financial vectors and 107 application operations. The Postman ledger walkthrough uses fixture identities on development PostgreSQL.
 - `npm audit` currently reports **0 dependency vulnerabilities** (dependency-tree result only; not a claim about application security).
 
-Not yet complete: full live auth acceptance (real inbox delivery, OAuth consent/linking), live LLM benchmarking, staging restore drills, and the full Postman/API contract run.
+Not yet complete: full live auth acceptance (real inbox delivery, OAuth consent/linking), live LLM benchmarking, staging restore drills, and native Postman execution.
 
 ## Security and privacy
 

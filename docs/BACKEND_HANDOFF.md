@@ -1,50 +1,67 @@
-# UniSpent backend handoff to OpenCode
+# UniSpent backend handoff
 
-15 December 2026 · Essential setup complete. Begin Phase 1 foundation only. No Codex plugin, Docker, deployment or production access is required.
+16 December 2026 · Development only. The frontend gate remains closed pending live identity acceptance, approved staging verification and owner approval. No production deployment is authorized.
 
-## Development target
+## Run locally
 
-- Free organization `org-dark-credit-04861810`, project `long-dawn-71234352`, AWS Singapore. Select **development** explicitly in the Neon Console. Branch `br-gentle-truth-bib76wi8` is a persistent schema-only root, with no parent or expiry. Never reset from production. The default branch `br-dark-truth-biers6kk` is production and off limits.
-- PostgreSQL 18.7, database `neondb`, private schema `unispent`. Direct host `ep-royal-forest-bixbnngq.c-5.ap-southeast-1.aws.neon.tech`. Pooled host inserts `-pooler` before the first dot. Require exact host, user, database and verify-full TLS. Reject inherited environment overrides targeting anything else. The database name alone cannot identify a branch.
-- Initial catalog contained nine empty neon_auth tables, zero rows and no app tables. Development Auth is disabled, storage enabled with zero buckets and Data API disabled. No production user, receipt or application records were used. This verifies initial separation only. No end-user access tests yet.
-
-## Local configuration on this Mac
-
-Run from the workspace root. The two files below are already populated, owner-only (0600) and ignored. Never display, source as shell code, upload, copy to web, commit or pass their values in arguments. Do not log URLs or raw connection exceptions. Node's --env-file reads them directly. Use a clean shell without pre-existing variables, which override file values.
-
-| Local file | Variable | Scope |
-|---|---|---|
-| `.env.local` | DATABASE_URL | Pooled unispent_api for backend only. Schema usage, no DDL. |
-| `.env.migration.local` | DIRECT_URL | Direct unispent_migrate for reviewed migrations only. Owns unispent, no database creation. |
-
-Both roles lack neon_superuser membership, BYPASSRLS and neon_auth usage. Use schema-qualified queries and PrismaPg schema option unispent. Configure the Prisma CLI datasource from DIRECT_URL with the app schema explicitly selected. Grant minimum table and sequence privileges in each migration. No blanket default grants. Do not introspect or migrate provider schemas. Arrange a separate empty shadow database before migrate dev if needed. Never grant CREATEDB to the application. No shadow database or worker credentials were provisioned.
-
-Safe preflight without installing dependencies or printing secrets, once per role in separate processes
+Use Node 26.15.0 and the existing npm workspace. Start from the repository root. No Neon plugin is required. Clear inherited database and provider overrides. Keep ignored files at mode 0600.
 
 ```sh
-node -v
-npm -v
-node --env-file=.env.local -e 'const u=new URL(process.env.DATABASE_URL); if(u.hostname!=="ep-royal-forest-bixbnngq-pooler.c-5.ap-southeast-1.aws.neon.tech" || u.username!=="unispent_api" || u.pathname!=="/neondb" || u.searchParams.get("sslmode")!=="verify-full") process.exit(1)'
-node --env-file=.env.migration.local -e 'const u=new URL(process.env.DIRECT_URL); if(u.hostname!=="ep-royal-forest-bixbnngq.c-5.ap-southeast-1.aws.neon.tech" || u.username!=="unispent_migrate" || u.pathname!=="/neondb" || u.searchParams.get("sslmode")!=="verify-full") process.exit(1)'
+npm run build
+node --env-file=.env.local --env-file=.env.storage.local apps/api/dist/server.js
 ```
 
-On another machine or after rotation, use the Neon Console with the explicit development branch and matching roles. Store fresh URLs locally with owner-only permissions. Never retrieve an owner URL for the app. No project management key is required. Keep future Auth, storage and Brevo secrets separate.
+Run one listener on port 4000. During acceptance use the existing local-only `LOG_LEVEL=fatal node --env-file=.env.local tmp/accept.cjs` instead. This ignored helper is present on this Mac. It loads the API without private storage settings and prints HTTP statuses. A checkout elsewhere can use the interactive auth collection. Never expose the helper externally.
 
-## Evidence and constraints
+- Organization `org-dark-credit-04861810`, project `long-dawn-71234352`, branch `br-gentle-truth-bib76wi8`, AWS Singapore Free. Never fall back to the default branch. PostgreSQL 18.7 database `neondb`, schema `unispent`, TLS verify-full. API role `unispent_api` uses `ep-royal-forest-bixbnngq-pooler.c-5.ap-southeast-1.aws.neon.tech`. Only the migration CLI may use `unispent_migrate` and the corresponding direct host without -pooler. The ignored .env.migration.local contains DIRECT_URL. Map it to MIGRATION_DATABASE_URL with schema=unispent in the CLI process only.
+- Root .env.local supplies DATABASE_URL, NEON_AUTH_ISSUER, NEON_AUTH_AUDIENCE, NEON_AUTH_JWKS_URI and RECEIPT_HMAC_KEY. Keep that key stable. [Identity configuration](PHASE_2_IDENTITY.md) lists public origins. Root .env.storage.local supplies branch-specific storage settings, write credentials and separate read credentials for signing. Both development credentials expire 14 January 2027. Rotate before expiry. Omit unused optional values from [the server template](../config/api.env.example).
+- The future browser needs only the public API base `http://localhost:4000/api/v1`. Origin `http://localhost:3000` is trusted. Never bundle provider or database settings. Keep the approved branding, flows and pages intact.
 
-Homebrew Node 26.15.0, npm 11.21.3. Temporary external harness only. Prisma CLI/client/adapter-pg 7.10.1 and pg 8.23.1 passed generation, direct CLI execution, verified TLS 1.3 on both connections, API DDL denial (42501), pooled interactive commit and intentional rollback verified from direct SQL. The synthetic table was removed. Full migration replay, TypeScript build and all business tests remain pending.
+## Identity acceptance
 
-Prisma latest was an 8 release candidate. The stable CLI transitively pinned vulnerable Effect 3.20.0. A temporary npm override to 3.22.6 passed audit and the above tests. Recheck current stable packages, peers and [the advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw) before project installation. Prefer an upstream fix. No project packages or lockfiles were created. The workspace has no Git metadata. Preserve existing files and verify Git exclusions before tracking anything.
+Owner confirmed configuration only. Brevo custom SMTP uses port 465 in Neon. Google uses shared development credentials. No inbox results, successful login, OAuth consent or identity linking were supplied. The saved live smoke covered EdDSA key discovery, rejection and OAuth initiation only.
 
-## Exact next task
+1. In a private window open [the development check](http://localhost:4000/). Enter a new controlled Google inbox and a unique 8–128 character test password. Use register. Confirm delivery separately. Login and profile must deny access before verification.
+2. Use resend and verify delivery. Enter the newest six-digit code and click verify-email. Login, profile and onboarding should each return 200.
+3. Keep the session. Use forgot-password and confirm receipt. Enter the reset code and a different password before reset-password. Verify that profile and the server's prior-session check return 401. Confirm the old password fails and the new one succeeds. Verify logout blocks profile.
+4. Select Google consent for the same address. Check onboardingComplete remains true after redirect. Verify the same application identity locally. Never merge profiles based on email alone. Sign out and check denial again. A 429 requires waiting for the rate window. Record only steps and statuses, including any consent or delivery failure. A 202 alone proves no delivery.
+5. Remaining live security proof includes binding any residual pre-reset JWT to the revoked session and confirming denial. Synthetic signature, issuer, audience and expiry tests are separate evidence. Do not paste tokens into chat or logs.
 
-1. Align provider references in AGENTS, PRD infrastructure and gates, implementation plan, architecture, database, security, deployment, testing, README and configuration examples with DECISIONS. Preserve product behavior and contracts. Replace self-host instructions with development, staging and production separation. Do not enable services on production.
-2. Scaffold only the Phase 1 npm workspace and strict TypeScript Express API foundation. Separate app and listener, validate configuration with Zod, redact logs, implement existing contract health/readiness with a bounded pooled PostgreSQL check, configure Prisma and add startup rejection, integration and CI checks. Verify package versions and advisories first, retain the lockfile and use npm ci. No feature tables until schema review. Keep the 107 operations and 83 financial vectors intact.
-3. Keep all F01–F26, pages, tabs, flows, approved branding, ten /app dashboard visualizations, AI review, Smart Scan, splitting, integer paise, atomic idempotent double-entry writes and InvoiceSide-derived security/testing standards. Express owns business logic, authorization, calculations and APIs. No frontend before backend gate approval.
+## HTTP integration
 
-## Deferred proofs
+Use the [application specification](../contracts/openapi.yaml), [auth companion](../contracts/auth.yaml), [operation evidence](API_COVERAGE.md) and [Postman collection](../contracts/postman/collection.json). Keep requests credentialed with `credentials: 'include'`. Auth paths below are under /api/v1/auth.
 
-- Phase 2 — provision development Auth only, test verified sessions, revocation, Google OAuth, email verification and recovery with Brevo, trusted origins and two-user denials.
-- Phases 3–5 — real PostgreSQL financial vectors, concurrency, replay, cross-user/group denial, restricted worker and durable schedules within Free quotas.
-- Phases 6–7 — private development bucket, signed upload/download denial and expiry, deletion, AI privacy, email delivery and retries.
-- Phase 8 — separate staging, full API/Postman checks, independent database and receipt recovery drills, quotas and owner approval. Render and Vercel are future hosting targets only. See [Neon evidence and limits](NEON_COMPATIBILITY_REPORT.md).
+- POST register, resend, verify-email, login, forgot-password, reset-password and logout. Use POST google with an empty JSON object and navigate to the returned URL. Callback currently redirects to /api/v1/me. A future production return URL needs a fixed trusted destination. Express relays a Secure, HttpOnly, SameSite=Lax cookie. It checks a live provider session and signed token. A bearer token alone is insufficient. Do not persist tokens in browser storage.
+- GET /me bootstraps the verified subject and preferences. PATCH /me supports partial setup, privacyMode, retainReceipts, aiConsent, emailNotifications and notificationPreferences. POST /onboarding accepts profile.displayName, wallets (0–10) and optional cycle atomically.
+- JSON writes require the trusted Origin, Content-Type application/json, and Idempotency-Key where specified. Generate a UUID per user action and reuse only for identical retries. For bodyless writes use {}. Versioned edits include expectedVersion. On conflict refresh the resource before resubmitting. POST /receipts uses FormData with file and storeOriginal=true. Allow the browser to supply its boundary.
+- Success is `{success:true,data}`. Lists add `pagination:{hasMore,nextCursor}`. GET /notifications also returns unreadCount. Errors use `{success:false,error:{code,message},requestId}`. Handle 400/422 corrections, 401 reauthentication, 403 consent or access, 404 missing or private records, 409 stale/duplicate, 413/415 upload rejection, 429 Retry-After and 503 provider outage. Downloads return bytes. Use no-store and never cache authenticated responses in the PWA.
+- Amounts are decimal integer paise strings in INR. Parse with BigInt. Dates are local YYYY-MM-DD, start inclusive and endExclusive. Explicit INCOME with isAllowance=true contributes to cycle.receivedPaise. Expected money never credits a wallet. Transfers, reservations and repayments are excluded from consumption. Show personal expense separately from a split payer's gross outflow.
+- Group invitations must be accepted. Use the incoming invitation ID as token with the matching verified account. Select member IDs from /groups/{id}/members. Preview shares before saving. Only the participant may confirm a payable. The sender records an external settlement and the recipient confirms their own wallet. Both must agree to reverse a confirmed settlement. Guests have no ledger. Corrections require unwinding allocations and accepted shares first. No money is moved.
+- POST /ai/parse-expense or /receipts/parse returns a review draft. OCR and PDF extraction run locally on the future client. Send extracted text and optional hash. Submit selected candidateId and reviewed transaction values in rows to POST /input-drafts/{id}/confirm. Block failed payments, exact duplicates and expired drafts. Override only a reviewed possible duplicate. Originals are opt-in. Fetch the authorized /receipts/{id}/download link only when needed. It expires after 60 seconds.
+- POST /reports/exports authorizes on-demand generation for 24 hours. GET /reports/exports/{id}/download reads current data under a consistent snapshot. No frozen export file is retained. Personal data uses JSON and confirmUnmasked=true. The same confirmation is required in privacy mode. DELETE /account requires a session under five minutes old and confirm=true. It requests session revocation, blocks access and returns 202 pending review. It does not complete erasure.
+
+## Dashboard contract
+
+GET /dashboard/overview supplies all ten datasets. Send startDate, endExclusive, categoryId and walletId for spending drill-down. Planning and wallet totals stay account-wide. Use /analytics/overview, /analytics/trends, /analytics/calendar and /analytics/weekly-recap for history. The client must mask visible values when privacyMode is true and provide accessible tables, empty states and drill-downs.
+
+| Dashboard visual | Response data |
+|---|---|
+| Category doughnut | categories with net amountPaise. Show negative refund totals separately |
+| Daily bars | series by local date, including zero days |
+| Trend | daily amountPaise, previous and comparison |
+| Income versus expense | daily incomePaise and amountPaise |
+| Budget progress | budgets with effectiveLimitPaise, spentPaise, remainingPaise, warning |
+| Savings progress | savings with reservedPaise, targetPaise and history |
+| Calendar heatmap | daily rows keyed by date |
+| Forecast | forecast status, observedDays, averageDailyPaise, estimatedDaysRemaining and assumptions |
+| Wallet distribution | distribution with included, excluded and underfunded wallets |
+| Shared balances | outstanding by group and purpose, owedPaise and owePaise |
+
+Also consume safeToSpend, currentCycle, upcoming, alerts and recentTransactions. Treat NEEDS_SETUP and EXPIRED as missing daily capacity. POST /budgets/simulate with purchasePaise returns before and after without persisting a purchase.
+
+## Remaining gates
+
+- Complete identity acceptance first. No production credentials. Use a dedicated approved Google client, HTTPS origins, cookie/CORS and reverse proxy tests before deployment.
+- Application mail is separate from Auth SMTP. For the opt-in worker set BREVO_API_KEY and EMAIL_FROM in an ignored server environment only after approval. Verify sender, [Brevo deduplication](https://developers.brevo.com/docs/heterogenous-versions-batch-emails), quota and actual delivery. No real application email was sent. AI remains off. Approve provider, privacy, retention, minor eligibility and a no-cost cap before setting AI_ENABLED, AI_PROVIDER=structured-json, AI_ENDPOINT, AI_MODEL, AI_API_KEY and AI_GLOBAL_DAILY_BUDGET. Benchmark synthetic multilingual examples before live use.
+- The one-shot development worker is apps/api/dist/worker.js. It needs the API and storage environment. No scheduler runs automatically. Verify dedicated worker grants, retry monitoring, durable invocation, missed-run recovery and free-plan limits before hosting. Never depend on a sleeping web process. Admin profile IDs must be operator-controlled. Default access is denied.
+- Owner review must settle retention, shared record anonymization, guest reconciliation, identity removal, backups and restoration. Test policy-safe erasure before launch. Staging, restore drills, production domain configuration, upload corpus testing, resource limits, operational monitoring and native Postman verification remain open. No frontend implementation or deployment in this checkpoint.

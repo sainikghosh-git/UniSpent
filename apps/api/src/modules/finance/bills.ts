@@ -224,11 +224,14 @@ for (const action of ['confirm', 'dispute', 'reverse'])
           'REVERSE_ALLOCATIONS_FIRST',
         );
         if (m.id !== b.payerMemberId) {
-          check(s.status === 'ACCEPTED' && s.entryId);
-          await reverseEntry(tx, uid, s.entryId);
+          check(s.status === 'ACCEPTED' && (s.entryId || s.amountPaise === 0n));
+          if (s.entryId) await reverseEntry(tx, uid, s.entryId);
           await tx.share.update({ where: { id: s.id }, data: { status: 'WITHDRAWN', reason: v.reason } });
         } else {
-          check(!b.shares.some((x) => x.status === 'ACCEPTED'), 'PARTICIPANT_REVERSAL_REQUIRED');
+          check(
+            !b.shares.some((x) => x.status === 'ACCEPTED' && x.amountPaise > 0n),
+            'PARTICIPANT_REVERSAL_REQUIRED',
+          );
           const t = await tx.transaction.findUniqueOrThrow({ where: { id: b.transactionId, ownerId: uid } });
           await activeWallet(tx, uid, t.walletId);
           await reverseEntry(tx, uid, found(t.activeEntryId));
