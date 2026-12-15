@@ -57,3 +57,6 @@ temp/
 
 # Original master PRD (preserved outside workspace)
 UniSpent_Master_PRD.md
+
+# Recovery archive (already restored)
+UniSpent_Contract_Recovery.zip
