@@ -1,6 +1,11 @@
 import analyticsRoutes from './modules/finance/analytics';
 import planningRoutes from './modules/finance/planning';
 import recurringRoutes from './modules/finance/recurring';
+import socialRoutes from './modules/finance/social';
+import billsRoutes from './modules/finance/bills';
+import settlementsRoutes from './modules/finance/settlements';
+import storageRoutes from './modules/finance/storage';
+import draftsRoutes from './modules/finance/drafts';
 import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
@@ -93,7 +98,11 @@ export function createApp(): express.Application {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       if (!allowedOrigins.includes(req.get('Origin') ?? ''))
         throw new AppError('FORBIDDEN', 'Trusted origin required', 403);
-      if (!req.is('application/json')) throw new AppError('UNSUPPORTED_MEDIA_TYPE', 'JSON required', 415);
+      if (
+        !req.is('application/json') &&
+        !(req.path === '/receipts' && req.method === 'POST' && req.is('multipart/form-data'))
+      )
+        throw new AppError('UNSUPPORTED_MEDIA_TYPE', 'JSON required', 415);
     }
     logger.debug({ requestId: req.requestId, method: req.method }, 'API request');
     next();
@@ -109,6 +118,11 @@ export function createApp(): express.Application {
     analyticsRoutes,
     planningRoutes,
     recurringRoutes,
+    socialRoutes,
+    billsRoutes,
+    settlementsRoutes,
+    storageRoutes,
+    draftsRoutes,
     financeRoutes,
   );
 

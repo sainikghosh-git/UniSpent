@@ -22,6 +22,8 @@ const envSchema = z.object({
   NEON_STORAGE_ENDPOINT: z.string().url().optional(),
   NEON_STORAGE_ACCESS_KEY_ID: z.string().optional(),
   NEON_STORAGE_SECRET_ACCESS_KEY: z.string().optional(),
+  NEON_STORAGE_READ_ID: z.string().optional(),
+  NEON_STORAGE_READ_SECRET: z.string().optional(),
   NEON_STORAGE_REGION: z.string().default('ap-southeast-1'),
   RECEIPT_UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10_485_760),
   RECEIPT_BATCH_MAX: z.coerce.number().int().positive().max(10).default(10),
@@ -42,7 +44,9 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 
   // AI / OCR (Provider-independent adapter)
-  AI_ENABLED: z.coerce.boolean().default(false),
+  AI_ENABLED: z.stringbool().default(false),
+  RECEIPT_HMAC_KEY: z.string().min(32).optional(),
+  AI_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
   AI_PROVIDER: z.string().optional(),
   AI_MODEL: z.string().optional(),
   AI_API_KEY: z.string().optional(),

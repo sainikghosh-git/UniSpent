@@ -125,3 +125,7 @@ Provider and package recommendations below are historical. The Neon report takes
 ### Development planning and analytics checkpoint
 - Added finance planning, recurring, math and ledger analytics routers, wallet/cycle onboarding and privacy flags. Budget and dashboard reads use posted amounts. Forecast uses completed local days.
 - Build and lint passed. TEST_FINANCE=1 development Vitest filter planning|recurring passed 2/2 with a fixture identity and real PostgreSQL. Covered reservation races, release cap, excluded wallets, cycle uniqueness, underfunding, dashboard totals, simulated purchase, pause/skip/edit and duplicate confirmation. Live auth acceptance still open.
+
+### Shared finance, receipt and review checkpoint
+- Applied development migrations 202612160002_social and 202612160003_privacy. Added group invitations, sharing, settlement, Smart Entry, OCR draft confirmation and private storage. Tests disable synthetic profiles instead of requiring deletion rights.
+- Development Vitest filters consent, private storage and draft review each passed. Initial signed GET returned 403 with write scope. A separate read-only signing credential fixed this. Verified PNG upload, unauthenticated denial, authorized byte equality, cross-account denial and deletion. Synthetic accounts exercised concurrent partial settlement, reversal, failed-payment blocking, duplicate references, idempotent batch save and rollback. No live LLM or real owner auth acceptance yet.

@@ -305,7 +305,6 @@ model Budget {
   category      Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   @@schema("unispent")
-  @@unique([ownerId, cycleId, categoryId])
   @@index([ownerId])
 }
 
@@ -806,4 +805,107 @@ enum DeletionJobStatus {
   COMPLETED
   FAILED
   @@schema("unispent")
+}
+model Connection {
+ id String @id @default(uuid())
+ ownerId String
+ peerId String?
+ label String
+ archived Boolean @default(false)
+ createdAt DateTime @default(now())
+ @@unique([ownerId,peerId])
+ @@schema("unispent")
+}
+model Invitation {
+ id String @id @default(uuid())
+ sender String
+ target String
+ groupId String?
+ digest String @unique
+ expires DateTime
+ state String @default("PENDING")
+ @@index([target,state])
+ @@schema("unispent")
+}
+model Circle {
+ id String @id @default(uuid())
+ creator String
+ label String
+ version Int @default(1)
+ status String @default("ACTIVE")
+ members Member[]
+ bills Bill[]
+ settlements Settlement[]
+ @@schema("unispent")
+}
+model Member {
+ id String @id @default(uuid())
+ groupId String
+ userId String?
+ guestId String?
+ label String
+ active Boolean @default(true)
+ group Circle @relation(fields:[groupId],references:[id])
+ @@unique([groupId,userId])
+ @@unique([groupId,guestId])
+ @@index([userId])
+ @@schema("unispent")
+}
+model Bill {
+ id String @id @default(uuid())
+ groupId String
+ payerMemberId String
+ effectiveDate DateTime
+ amountPaise BigInt
+ description String?
+ transactionId String @unique
+ version Int @default(1)
+ status String @default("ACTIVE")
+ group Circle @relation(fields:[groupId],references:[id])
+ shares Share[]
+ @@index([groupId,effectiveDate])
+ @@schema("unispent")
+}
+model Share {
+ id String @id @default(uuid())
+ billId String
+ memberId String
+ amountPaise BigInt
+ paid BigInt @default(0)
+ status String
+ entryId String?
+ reason String?
+ bill Bill @relation(fields:[billId],references:[id])
+ @@unique([billId,memberId])
+ @@index([memberId,status])
+ @@schema("unispent")
+}
+model Settlement {
+ id String @id @default(uuid())
+ groupId String
+ payerMemberId String
+ receiverMemberId String
+ senderId String
+ recipientId String
+ walletId String
+ receivedWalletId String?
+ amountPaise BigInt
+ effectiveDate DateTime
+ allocations Json
+ status String @default("PENDING")
+ version Int @default(1)
+ senderEntry String?
+ receiverEntry String?
+ reverseRequester String?
+ group Circle @relation(fields:[groupId],references:[id])
+ @@index([groupId,status])
+ @@schema("unispent")
+}
+
+model ReceiptFingerprint {
+ ownerId String
+ digest String
+ transactionId String
+ @@id([ownerId,digest])
+ @@schema("unispent")
 }

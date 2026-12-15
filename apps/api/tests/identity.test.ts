@@ -128,9 +128,7 @@ afterAll(async () => {
   server?.close();
   if (liveDb && db) {
     const where = { issuer, subject: { in: ids } };
-    const users = await db.profile.findMany({ where, select: { id: true } });
-    await db.idempotencyKey.deleteMany({ where: { ownerId: { in: users.map((u) => u.id) } } });
-    await db.profile.deleteMany({ where });
+    await db.profile.updateMany({ where, data: { status: 'DISABLED' } });
   }
   await db?.$disconnect();
 }, 30000);

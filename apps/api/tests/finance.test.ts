@@ -224,4 +224,167 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     expect(history[2].scheduledPaise).toBe('777');
     await success(path + '/archive', { expectedVersion: rule.version + 3 });
   }, 120000);
+  it('consent, private guests, concurrent partial settlement and bilateral reversal', async () => {
+    const email = users[1] + '@example.invalid';
+    const invite = await success('/friends/invite', { email });
+    expect((await call('/invitations/accept', { token: invite.id })).status).toBe(404);
+    await success('/invitations/accept', { token: invite.id }, 1);
+    const g = await success('/groups', { label: 'Dinner' });
+    const path = '/groups/' + g.id,
+      member = path + '/members';
+    const [friend] = await success('/friends');
+    const membership = await success(member, { friendId: friend.id });
+    expect((await call(member, undefined, 1)).status).toBe(404);
+    await success('/invitations/accept', { token: membership.id }, 1);
+    const guest = await success('/friends/guests', { displayName: 'Private guest' });
+    const stranger = await success(member, { guestContactId: guest.id });
+    const members = await success(member, undefined, 1);
+    expect(members.find((x: { id: string }) => x.id === stranger.id).displayName).toBe('Guest');
+    const payer = members.find((x: { role: string }) => x.role === 'OWNER').id,
+      participant = members.find((x: { isSelf: boolean }) => x.isSelf).id;
+    const bill = {
+      payerMemberId: payer,
+      walletId: a,
+      amountPaise: '90000',
+      mode: 'EQUAL',
+      effectiveDate: date,
+      shares: [payer, participant, stranger.id].map((memberId) => ({ memberId })),
+    };
+    const preview = await success(path + '/expenses/preview', bill);
+    expect(preview.shares[0].amountPaise).toBe('30000');
+    const before = await success('/dashboard/overview');
+    const row = await success(path + '/expenses', bill);
+    const after = await success('/dashboard/overview');
+    expect(BigInt(after.expensePaise) - BigInt(before.expensePaise)).toBe(30000n);
+    expect(BigInt(before.balancePaise) - BigInt(after.balancePaise)).toBe(90000n);
+    expect(after.owedPaise).toBe('60000');
+    expect((await success('/budgets/safe-to-spend', undefined, 1)).obligationsPaise).toBe('0');
+    const pay = {
+      groupId: g.id,
+      payerMemberId: participant,
+      receiverMemberId: payer,
+      walletId: c,
+      amountPaise: '20000',
+      effectiveDate: date,
+    };
+    expect((await call('/settlements', pay, 1)).status).toBe(409);
+    expect((await call('/settlements', { ...pay, payerMemberId: stranger.id }, 1)).status).toBe(404);
+    const shared = '/shared-expenses/' + row.id;
+    expect(JSON.stringify(await success(shared, undefined, 1))).not.toContain(a);
+    await success(shared + '/confirm', { expectedVersion: 1 }, 1);
+    expect((await success('/budgets/safe-to-spend', undefined, 1)).obligationsPaise).toBe('30000');
+    const pair = await Promise.all([call('/settlements', pay, 1), call('/settlements', pay, 1)]);
+    expect(pair.map((x) => x.status).sort()).toEqual([201, 409]);
+    const base = '/settlements/' + pair.find((x) => x.status === 201)!.data.id;
+    const confirm = () => call(base + '/confirm', { expectedVersion: 1, walletId: a });
+    expect((await Promise.all([confirm(), confirm()])).map((x) => x.status).sort()).toEqual([200, 409]);
+    const dash = await success('/dashboard/overview');
+    expect(dash.owedPaise).toBe('40000');
+    expect(dash.incomePaise).toBe(before.incomePaise);
+    expect((await success('/budgets/safe-to-spend', undefined, 1)).obligationsPaise).toBe('10000');
+    await success(base + '/reverse', { expectedVersion: 2, reason: 'Correction' });
+    await success(base + '/reverse', { expectedVersion: 3, reason: 'Agreed' }, 1);
+    await success(shared + '/reverse', { expectedVersion: 2, reason: 'Correction' }, 1);
+    await success(shared + '/reverse', { expectedVersion: 3, reason: 'Correction' });
+    expect((await success('/dashboard/overview')).balancePaise).toBe(before.balancePaise);
+  }, 200000);
+  it.skipIf(!process.env.NEON_STORAGE_SECRET_ACCESS_KEY)(
+    'private storage upload, signed download and deletion',
+    async () => {
+      const image = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      );
+      async function upload(data: Buffer) {
+        const form = new FormData();
+        form.set('file', new Blob([new Uint8Array(data)], { type: 'image/png' }), 'test.png');
+        form.set('storeOriginal', 'true');
+        const r = await fetch(api + '/receipts', {
+          method: 'POST',
+          headers: { Origin: 'http://localhost:4000', 'x-fixture': '0', 'Idempotency-Key': randomUUID() },
+          body: form,
+        });
+        const j = await r.json();
+        return { status: r.status as number, id: j.data?.id as string, error: j.error?.code };
+      }
+      expect((await upload(image)).status).toBe(403);
+      await success('/me', { retainReceipts: true }, 0, 'PATCH');
+      expect((await upload(Buffer.from('invalid'))).status).toBe(422);
+      const created = await upload(image);
+      expect(created.status, created.error).toBe(201);
+      const path = '/receipts/' + created.id;
+      try {
+        expect((await upload(image)).status).toBe(409);
+        expect((await call(path + '/download', undefined, 1)).status).toBe(404);
+        expect((await call(path, {}, 1, 'DELETE')).status).toBe(404);
+        const link = await success(path + '/download');
+        const raw = await fetch(link.url.split('?')[0]).catch(() => null);
+        expect(raw?.status).toBeOneOf([401, 403, 404]);
+        const response = await fetch(link.url).catch(() => null);
+        expect(response?.status).toBe(200);
+        expect(Buffer.from(await response!.arrayBuffer()).equals(image)).toBe(true);
+        await success('/transactions', { ...expense(), receiptId: created.id });
+      } finally {
+        await success(path, {}, 0, 'DELETE');
+      }
+      expect((await call(path + '/download')).status).toBe(404);
+    },
+    90000,
+  );
+  it('draft review, rollback, duplicate reference, expired draft and failed UPI', async () => {
+    const before = await db.transaction.count({ where: { ownerId: alice } });
+    const draft = await success('/ai/parse-expense', {
+      text: 'Aaj auto mein 50 aur lunch mein 120 kharch hue',
+      locale: 'hinglish',
+    });
+    expect(draft.candidates.map((x: { amountPaise: string }) => x.amountPaise)).toEqual(['5000', '12000']);
+    expect(await db.transaction.count({ where: { ownerId: alice } })).toBe(before);
+    const path = '/input-drafts/' + draft.draftId + '/confirm';
+    const rows = draft.candidates.map((x: { candidateId: string; amountPaise: string }) => ({
+      candidateId: x.candidateId,
+      transaction: { ...expense(), amountPaise: x.amountPaise },
+    }));
+    expect((await call(path, {})).status).toBe(400);
+    expect(
+      (
+        await call(path, {
+          rows: [rows[0], { ...rows[1], transaction: { ...rows[1].transaction, walletId: c } }],
+        })
+      ).status,
+    ).toBe(404);
+    expect(await db.transaction.count({ where: { ownerId: alice } })).toBe(before);
+    const key = randomUUID();
+    const run = () => success(path, { rows }, 0, 'POST', key);
+    const result = await Promise.all([run(), run()]);
+    expect(result[1][0].id).toBe(result[0][0].id);
+    const scan = (status: string) =>
+      success('/receipts/parse', {
+        files: [
+          {
+            mimeType: 'image/png',
+            clientFileId: '1',
+            extractedText: 'UPI ' + status + '\nTotal ₹61.05\nUTR 123456789012',
+          },
+        ],
+      });
+    const approve = (d: typeof draft) =>
+      call('/input-drafts/' + d.draftId + '/confirm', {
+        rows: [
+          {
+            candidateId: d.candidates[0].candidateId,
+            transaction: { ...expense(), amountPaise: '6105' },
+            overridePossibleDuplicate: true,
+          },
+        ],
+      });
+    const failed = await scan('Failed');
+    expect(failed.candidates[0].amountPaise).toBeNull();
+    expect((await approve(failed)).status).toBe(422);
+    const good = await scan('Successful');
+    expect(good.candidates[0].amountPaise).toBe('6105');
+    expect((await approve(good)).status).toBe(201);
+    expect((await approve(await scan('Successful'))).error).toBe('DUPLICATE_RECEIPT');
+    await db.inputDraft.update({ where: { id: failed.draftId }, data: { expiresAt: new Date(0) } });
+    expect((await approve(failed)).error).toBe('DRAFT_CLOSED');
+  }, 120000);
 });

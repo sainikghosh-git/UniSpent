@@ -200,8 +200,14 @@ export async function post(
   else await db.transaction.create({ data: { id: txId, ...fields, version: 1 } });
   if (v.receiptId) {
     const link = await db.receipt.updateMany({
-      where: { id: v.receiptId, ownerId: uid, status: 'CONFIRMED', transactionId: null },
-      data: { transactionId: txId },
+      where: {
+        id: v.receiptId,
+        ownerId: uid,
+        status: 'CONFIRMED',
+        transactionId: null,
+        deleteAfter: { gt: new Date() },
+      },
+      data: { transactionId: txId, deleteAfter: null },
     });
     check(link.count, 'RECEIPT_UNAVAILABLE');
   }
