@@ -1,0 +1,5 @@
+# Backend-only audit prompt
+Read AGENTS, PRD, backend/financial/security/testing specs and current PROGRESS. Inspect implemented API, database migrations, auth/Neon integration, storage and tests. Audit actual behavior against F01–F26 backend scope; do not waste tokens on frontend. Focus on object/group authorization, direct Data API bypass, session verification/revocation, least privilege, injection, input/rate limits, ledger invariants, race/idempotency, reversals/refunds, reserves, safe budget, split rounding/partial settlement, recurring job retries, receipt validation/private access, AI output/quotas, export/deletion, redaction and backups. Reproduce findings with synthetic data, fix root cause, add regression tests, run lint/typecheck/build/real DB/integration/contract/Postman/audit. Verify staging Neon SMTP/Google/storage/DB and restore, or explicitly mark blocked. Report severity, evidence, fixes and remaining risks; never declare ready unless gate passes. Update PROGRESS. No provider replacement or unrelated rewrites.
+
+
+---

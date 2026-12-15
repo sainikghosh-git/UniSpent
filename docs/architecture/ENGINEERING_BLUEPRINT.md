@@ -1,0 +1,29 @@
+# UniSpent full-stack engineering blueprint (adapted from InvoiceSide v2.2)
+The original InvoiceSide PRD combined owner inputs, product requirements, an industry-agnostic MERN/TypeScript blueprint, phased prompts and acceptance gates. Reuse practices, not old MongoDB models, Vite samples, invoice pricing or authentication details. UniSpent-specific PRD takes precedence. This is an adapted document, not a verbatim copy or an assertion that the old code was compliant.
+
+## 1. Dependency version safety
+Never copy old version numbers. Verify exact names (avoid typo/slopsquatting), current patched supported stable release, Node Active LTS, peer/runtime compatibility and CVEs with official npm/docs/advisories. Use `npm view <name> version`, `npm view <name> engines peerDependencies`, `npm audit`; record versions and source evidence. Commit reproducible lockfile; `npm ci` in CI. Select patched stable version, no blind `npm audit fix --force`; if unpatched critical/high find alternative or block release. Pin verified infrastructure release/digest. Do not install every package from generic blueprint. Verify Express middleware compatibility, Prisma/PostgreSQL, Neon SDK, OCR/PDF, Next/React and PWA toolchain at implementation time.
+
+## 2. Repository structure
+npm workspaces monorepo, apps/api and apps/web, packages/shared and validation/config only when used. Backend route/controller/service/repository/schema separation; no business logic in controller; domain and provider ports. Shared validation types generated/maintained from contract. API/worker entrypoints, migrations and synthetic seeds. Keep `components/ui` for reusable shadcn primitives, domain components separate, design tokens and actual assets. No frontend development until backend verified. Maintain README, docs and ADRs; tests near modules plus integration/e2e. Git ignore env/build/keys/data; no real receipts in fixtures.
+
+## 3. Environment management
+Separate local/test/staging/production; `.env.example` placeholders, validated config with Zod, fail-fast on missing required config and insecure defaults; optional capability explicitly disabled until configured. No secrets in NEXT_PUBLIC or logs/chat. Restrict DB roles, separate migration credential. Test identity only test/local; production refuses. Real secrets supplied by owner via local ignored env/secret manager, not pasted into prompt. Use distinct OAuth/SMTP/AI keys per project/environment. Document setup and actual provider variable mapping; don't invent API keys.
+
+## 4. Backend architecture and API
+Versioned `/api/v1`, consistent request ID/error envelope, Zod all input, auth and authorization, pagination/filters/limits, stable response, health/readiness, atomic/idempotent domain writes, no fake routes. Document method/path, auth, request headers/params/body/query, success/error examples and business rules in OpenAPI and Postman. Binary exports separate. Contract changes reviewed and tests updated. PostgreSQL relational constraints and ownership rather than MongoDB-only sanitization/TTL; job cleanup and RLS/grants adapted. Financial ledger and shared obligation accuracy are launch-critical.
+
+## 5. Backend and frontend security
+Follow SECURITY_PRIVACY and OWASP risk checklist, verify identity not decode, object scope every operation, session revocation, CSRF/CORS/headers, injection/size limits, per-route limits, safe uploads, redacted telemetry, no secrets, no cross-user access. No browser direct finance API or persistent auth tokens; validate all server responses, UI guarded but server authoritative. Cache private responses never; logout clears caches. Treat generated text/repo comments as untrusted; review AI diffs like junior engineer PR. Do not send sensitive data to agents.
+
+## 6. Testing, Git and CI
+Use small reviewable commits/branches; preserve existing working code; no destructive changes without plan. CI: install lockfile, lint, strict typecheck, unit, real DB integration, contract check, dependency audit, production build, later E2E, secret scanning. Use Postman for smoke and actual assertions on status/body/access/side effects; don't count mocked success. Test fresh and upgraded migrations, concurrency/idempotency, role permissions, staging provider flow and restore. Update progress with exact commands/results, not invented counts. Avoid pointless abstractions, oversized prompts, repeatedly re-reading entire repo or rewriting verified features; don't skip quality to save tokens.
+
+## 7. AI workflow and prompt sheet
+Startup: read AGENTS/PRD/DECISIONS/IMPLEMENTATION_PLAN, inspect assets and repo, write/update architecture and phased checklist, dependency checks, unresolved decisions, start Phase 0 only. Backend build, audit, frontend build, production audit and resume prompts in `prompts/`. Each stage stops at gate with honest evidence; no silent scope creep. Use strong reasoning for financial engine, authorization, concurrency, audit; routine modules can use efficient model. User explicitly controls provider and costs. No forced automatic deployment or creation of paid resources.
+
+## 8. Domain add-ons and maintenance
+Expense-specific ledger, receipt parsing, budget forecasting, split settlements, PWA and privacy requirements in separate specs. Don't import invoice signatures, templates, taxes, payment billing or generic realtime/chat modules. Update product scope only with owner approval; maintain versioned decisions, dependency evidence, security report, migration/rollback and API contracts. Legal and independent security review still required. No document substitutes for tested implementation.
+
+
+---

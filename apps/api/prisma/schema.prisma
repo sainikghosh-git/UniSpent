@@ -1,0 +1,777 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/client"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas = ["unispent"]
+}
+
+model Profile {
+  id                    String    @id @default(uuid())
+  issuer                String
+  subject               String    @unique
+  email                 String    @unique
+  displayName           String?
+  emailVerified         Boolean   @default(false)
+  status                ProfileStatus @default(ACTIVE)
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  preferences           Preference?
+  wallets               Wallet[]
+  categories            Category[]
+  transactions          Transaction[]
+  allowanceCycles       AllowanceCycle[]
+  budgets               Budget[]
+  savingsGoals          SavingsGoal[]
+  savingsContributions  SavingsContribution[]
+  recurringRules        RecurringRule[]
+  favorites             Favorite[]
+  receipts              Receipt[]
+  inputDrafts           InputDraft[]
+  notifications         Notification[]
+  recurringOccurrences RecurringOccurrence[]
+  auditEvents AuditEvent[]
+  feedback Feedback[]
+  exportJobs ExportJob[]
+  deletionJobs DeletionJob[]
+
+  @@schema("unispent")
+  @@index([email])
+  @@index([status])
+}
+
+model Preference {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  timezone      String   @default("Asia/Kolkata")
+  lifestyle     Lifestyle?
+  theme         Theme    @default(LIGHT)
+  privacyMode   Boolean  @default(false)
+  notifyAllowance Boolean @default(true)
+  notifyBudget  Boolean  @default(true)
+  notifyBills   Boolean  @default(true)
+  notifyGroups  Boolean  @default(true)
+  notifyWeekly  Boolean  @default(true)
+  currency      String   @default("INR")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+}
+
+model Wallet {
+  id                String       @id @default(uuid())
+  userId            String
+  name              String
+  kind              WalletKind
+  status            WalletStatus @default(ACTIVE)
+  accountId         String       @unique
+  includeInBudget   Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user              Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]
+  destinationTransactions Transaction[] @relation("TransferDestination")
+  favorites Favorite[]
+  savingsContributions SavingsContribution[]
+  recurringRules    RecurringRule[]
+
+  @@schema("unispent")
+  @@index([userId, status])
+  @@index([accountId])
+}
+
+model Category {
+  id        String       @id @default(uuid())
+  userId    String
+  kind      CategoryKind
+  label     String
+  iconKey   String?
+  color     String?
+  archivedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user      Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets   Budget[]
+  recurringRules RecurringRule[]
+  favorites Favorite[]
+
+  @@schema("unispent")
+  @@unique([userId, kind, label], where: { archivedAt: null })
+  @@index([userId, kind])
+  @@index([archivedAt])
+}
+
+model LedgerAccount {
+  id          String         @id @default(uuid())
+  ownerId     String
+  type        LedgerAccountType
+  purpose     LedgerAccountPurpose
+  referenceId String?
+  createdAt   DateTime       @default(now())
+
+  postings    LedgerPosting[]
+
+  @@schema("unispent")
+  @@unique([ownerId, type, purpose, referenceId])
+  @@index([ownerId])
+}
+
+model LedgerEntry {
+  id              String           @id @default(uuid())
+  ownerId         String
+  eventType       String
+  sourceId        String?
+  effectiveDate   DateTime
+  occurredAt      DateTime         @default(now())
+  reversalOf      String?          @unique
+  correlationId   String?
+  status          LedgerEntryStatus @default(POSTED)
+  createdAt       DateTime         @default(now())
+
+  postings        LedgerPosting[]
+
+  @@schema("unispent")
+  @@index([ownerId, effectiveDate, id])
+  @@index([reversalOf])
+  @@index([correlationId])
+}
+
+model LedgerPosting {
+  id            String   @id @default(uuid())
+  entryId       String
+  ownerId       String
+  accountId     String
+  signedPaise   BigInt
+
+  entry         LedgerEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account       LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@schema("unispent")
+  @@index([entryId])
+  @@index([accountId])
+  @@index([ownerId])
+}
+
+model BalanceProjection {
+  id                String   @id @default(uuid())
+  accountId         String   @unique
+  ownerId           String
+  signedBalancePaise BigInt
+  version           Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  @@schema("unispent")
+  @@index([ownerId])
+}
+
+model Transaction {
+  id                   String            @id @default(uuid())
+  ownerId              String
+  type                 TransactionType
+  walletId             String
+  destinationWalletId  String?
+  categoryId           String?
+  amountPaise          BigInt
+  effectiveDate        DateTime
+  description          String?
+  method               PaymentMethod
+  source               TransactionSource @default(MANUAL)
+  refundOf             String?          @unique
+  activeEntryId        String?          @unique
+  status               TransactionStatus @default(ACTIVE)
+  version              Int              @default(0)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  owner                Profile          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  wallet               Wallet           @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  destinationWallet    Wallet?          @relation("TransferDestination", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  category             Category?        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  refundTransaction    Transaction?     @relation("Refund", fields: [refundOf], references: [id], onDelete: NoAction)
+  refunds Transaction[] @relation("Refund")
+  recurringOccurrence RecurringOccurrence?
+  receipt Receipt?
+  revisions            TransactionRevision[]
+
+  @@schema("unispent")
+  @@index([ownerId, effectiveDate, id])
+  @@index([walletId, effectiveDate])
+  @@index([categoryId, effectiveDate])
+  @@index([refundOf])
+}
+
+model TransactionRevision {
+  id                   String   @id @default(uuid())
+  transactionId        String
+  ownerId              String
+  version              Int
+  priorEntryId         String?
+  replacementEntryId   String?
+  reason               String
+  createdAt            DateTime @default(now())
+
+  transaction          Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+  @@unique([transactionId, version])
+  @@index([ownerId])
+}
+
+model Favorite {
+  id          String        @id @default(uuid())
+  ownerId     String
+  label       String
+  kind        TransactionType
+  walletId    String
+  categoryId  String?
+  amountPaise BigInt
+  method      PaymentMethod
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  owner       Profile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  wallet      Wallet        @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category    Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@schema("unispent")
+  @@index([ownerId])
+}
+
+model AllowanceCycle {
+  id                 String            @id @default(uuid())
+  ownerId            String
+  startDate          DateTime
+  endExclusive       DateTime
+  nextAllowanceDate  DateTime?
+  expectedPaise      BigInt?
+  cadence            AllowanceCadence
+  carryover          Boolean           @default(false)
+  status             CycleStatus       @default(ACTIVE)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  owner              Profile           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  budgets            Budget[]
+
+  @@schema("unispent")
+  @@index([ownerId, startDate])
+  @@index([status])
+}
+
+model Budget {
+  id            String   @id @default(uuid())
+  ownerId       String
+  cycleId       String
+  categoryId    String?
+  limitPaise    BigInt
+  alertThreshold Int     @default(80)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  owner         Profile   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cycle         AllowanceCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@schema("unispent")
+  @@unique([ownerId, cycleId, categoryId])
+  @@index([ownerId])
+}
+
+model SavingsGoal {
+  id          String           @id @default(uuid())
+  ownerId     String
+  label       String
+  targetPaise BigInt
+  targetDate  DateTime?
+  status      SavingsGoalStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  owner       Profile          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  contributions SavingsContribution[]
+
+  @@schema("unispent")
+  @@index([ownerId, status])
+}
+
+model SavingsContribution {
+  id              String                @id @default(uuid())
+  ownerId         String
+  goalId          String
+  walletId        String
+  amountPaise     BigInt
+  action          SavingsAction
+  idempotencyRef  String                @unique
+  createdAt       DateTime              @default(now())
+
+  owner           Profile               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  goal            SavingsGoal           @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  wallet          Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@schema("unispent")
+  @@index([ownerId])
+  @@index([goalId])
+  @@index([walletId])
+  @@index([idempotencyRef])
+}
+
+model RecurringRule {
+  id            String            @id @default(uuid())
+  ownerId       String
+  type          RecurringType
+  walletId      String
+  categoryId    String?
+  amountPaise   BigInt
+  cadence       RecurringCadence
+  anchorDate    DateTime
+  timezone      String            @default("Asia/Kolkata")
+  autoPost      Boolean           @default(false)
+  status        RecurringStatus   @default(ACTIVE)
+  nextDue       DateTime
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  owner         Profile           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  wallet        Wallet            @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category      Category?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  occurrences   RecurringOccurrence[]
+
+  @@schema("unispent")
+  @@index([ownerId, status])
+  @@index([nextDue])
+}
+
+model RecurringOccurrence {
+  id              String                    @id @default(uuid())
+  ownerId         String
+  ruleId          String
+  dueDate         DateTime
+  scheduledPaise  BigInt
+  status          RecurringOccurrenceStatus @default(PLANNED)
+  transactionId   String?                   @unique
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  owner           Profile                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  rule            RecurringRule             @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  transaction     Transaction?              @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@schema("unispent")
+  @@unique([ruleId, dueDate])
+  @@index([ownerId, dueDate])
+  @@index([status])
+}
+
+model Receipt {
+  id              String       @id @default(uuid())
+  ownerId         String
+  transactionId   String?      @unique
+  storageKey      String?      @unique
+  mediaType       String
+  size            Int
+  contentHash     String?
+  maskedRefHash   String?
+  status          ReceiptStatus @default(PENDING)
+  deleteAfter     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  owner           Profile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transaction     Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@schema("unispent")
+  @@index([ownerId, createdAt])
+  @@index([storageKey])
+  @@index([contentHash])
+  @@index([maskedRefHash])
+}
+
+model InputDraft {
+  id                String       @id @default(uuid())
+  ownerId           String
+  source            InputSource
+  validatedCandidates Json
+  expiresAt         DateTime
+  state             InputDraftState @default(PENDING)
+  confirmKey        String       @unique
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  owner             Profile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+  @@index([ownerId, state])
+  @@index([expiresAt])
+}
+
+model Notification {
+  id          String            @id @default(uuid())
+  ownerId     String
+  type        NotificationType
+  dedupeKey   String
+  payload     Json
+  readAt      DateTime?
+  createdAt   DateTime          @default(now())
+
+  owner       Profile           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+  @@unique([ownerId, dedupeKey])
+  @@index([ownerId, readAt, createdAt])
+}
+
+model OutboxEvent {
+  id          String   @id @default(uuid())
+  kind        String
+  aggregateId String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int      @default(0)
+  nextAttempt DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@schema("unispent")
+  @@index([status, nextAttempt])
+}
+
+model AiUsage {
+  id              String   @id @default(uuid())
+  ownerId         String
+  quotaBucket     String
+  requestCount    Int      @default(0)
+  tokenEstimate   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@schema("unispent")
+  @@unique([ownerId, quotaBucket])
+  @@index([ownerId])
+}
+
+model IdempotencyKey {
+  id            String   @id @default(uuid())
+  ownerId       String
+  operation     String
+  key           String
+  requestHash   String
+  resultRef     String?
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@schema("unispent")
+  @@unique([ownerId, operation, key])
+  @@index([expiresAt])
+}
+
+model AuditEvent {
+  id              String   @id @default(uuid())
+  actorId         String?
+  eventType       String
+  targetId        String?
+  requestId       String
+  outcome         String
+  redactedMetadata Json?
+  createdAt       DateTime @default(now())
+
+  actor           Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@schema("unispent")
+  @@index([actorId, createdAt])
+  @@index([eventType, createdAt])
+}
+
+model Feedback {
+  id        String        @id @default(uuid())
+  ownerId   String?
+  type      FeedbackType
+  message   String
+  status    FeedbackStatus @default(NEW)
+  createdAt DateTime      @default(now())
+
+  owner     Profile?      @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@schema("unispent")
+  @@index([status])
+}
+
+model ExportJob {
+  id          String         @id @default(uuid())
+  ownerId     String
+  status      ExportJobStatus @default(PENDING)
+  format      ExportFormat
+  dateRange   Json
+  objectKey   String?
+  expiresAt   DateTime
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  owner       Profile        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+  @@index([ownerId, status])
+}
+
+model DeletionJob {
+  id              String            @id @default(uuid())
+  ownerId         String
+  status          DeletionJobStatus @default(PENDING)
+  policyVersion   String
+  requestedAt     DateTime
+  completedAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  owner           Profile           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@schema("unispent")
+  @@index([ownerId, status])
+}
+
+enum ProfileStatus {
+  ACTIVE
+  DELETION_PENDING
+  DISABLED
+  @@schema("unispent")
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  @@schema("unispent")
+}
+
+enum Lifestyle {
+  DAY_SCHOLAR
+  HOSTELLER
+  PG
+  OTHER
+  @@schema("unispent")
+}
+
+enum WalletKind {
+  CASH
+  BANK
+  STORED_VALUE
+  @@schema("unispent")
+}
+
+enum WalletStatus {
+  ACTIVE
+  ARCHIVED
+  @@schema("unispent")
+}
+
+enum CategoryKind {
+  EXPENSE
+  INCOME
+  @@schema("unispent")
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EXPENSE
+  INCOME
+  EQUITY
+  @@schema("unispent")
+}
+
+enum LedgerAccountPurpose {
+  WALLET
+  RECEIVABLE
+  PAYABLE
+  CATEGORY
+  OPENING
+  ALLOWANCE_INCOME
+  SAVINGS_RESERVATION
+  SPLIT_RECEIVABLE
+  SPLIT_PAYABLE
+  @@schema("unispent")
+}
+
+enum LedgerEntryStatus {
+  POSTED
+  REVERSED
+  @@schema("unispent")
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+  REFUND
+  TRANSFER
+  @@schema("unispent")
+}
+
+enum PaymentMethod {
+  UPI
+  CASH
+  CARD
+  BANK_TRANSFER
+  OTHER
+  @@schema("unispent")
+}
+
+enum TransactionSource {
+  MANUAL
+  AI
+  SCAN
+  RECURRING
+  SPLIT
+  @@schema("unispent")
+}
+
+enum TransactionStatus {
+  ACTIVE
+  REVERSED
+  ARCHIVED
+  @@schema("unispent")
+}
+
+enum AllowanceCadence {
+  WEEKLY
+  MONTHLY
+  CUSTOM
+  IRREGULAR
+  @@schema("unispent")
+}
+
+enum CycleStatus {
+  ACTIVE
+  CLOSED
+  @@schema("unispent")
+}
+
+enum SavingsGoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+  @@schema("unispent")
+}
+
+enum SavingsAction {
+  RESERVE
+  RELEASE
+  @@schema("unispent")
+}
+
+enum RecurringType {
+  EXPENSE
+  INCOME
+  @@schema("unispent")
+}
+
+enum RecurringCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+  CUSTOM
+  @@schema("unispent")
+}
+
+enum RecurringStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  @@schema("unispent")
+}
+
+enum RecurringOccurrenceStatus {
+  PLANNED
+  DUE
+  POSTED
+  SKIPPED
+  CANCELLED
+  @@schema("unispent")
+}
+
+enum ReceiptStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  EXPIRED
+  @@schema("unispent")
+}
+
+enum InputSource {
+  MANUAL
+  AI
+  SCAN
+  @@schema("unispent")
+}
+
+enum InputDraftState {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  @@schema("unispent")
+}
+
+enum NotificationType {
+  ALLOWANCE_RECEIVED
+  BUDGET_THRESHOLD
+  BILL_DUE
+  GROUP_UPDATE
+  WEEKLY_RECAP
+  SETTLEMENT_RECEIVED
+  SETTLEMENT_SENT
+  @@schema("unispent")
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  @@schema("unispent")
+}
+
+enum FeedbackType {
+  BUG
+  FEATURE
+  GENERAL
+  @@schema("unispent")
+}
+
+enum FeedbackStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  @@schema("unispent")
+}
+
+enum ExportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  @@schema("unispent")
+}
+
+enum ExportFormat {
+  PDF
+  CSV
+  @@schema("unispent")
+}
+
+enum DeletionJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  @@schema("unispent")
+}

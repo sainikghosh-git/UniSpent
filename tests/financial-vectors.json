@@ -1,0 +1,162 @@
+{
+  "description": "Financial test vectors in paise for unit/integration tests. Merged from original UniSpent Development Kit and local extensions. Use real PostgreSQL integration plus unit tests.",
+  "currency": "INR",
+  "vectors": {
+    "ledger_invariants": {
+      "opening_balance_5000": {
+        "debit": { "account": "wallet", "paise": 500000 },
+        "credit": { "account": "opening_equity", "paise": -500000 },
+        "expected": { "walletDeltaPaise": "500000", "incomeDeltaPaise": "0", "expenseDeltaPaise": "0" }
+      },
+      "receive_allowance_5000": {
+        "debit": { "account": "wallet", "paise": 500000 },
+        "credit": { "account": "allowance_income", "paise": -500000 },
+        "expected": { "walletDeltaPaise": "500000", "incomeDeltaPaise": "500000", "expenseDeltaPaise": "0" }
+      },
+      "expense_100": {
+        "debit": { "account": "food_expense", "paise": 10000 },
+        "credit": { "account": "wallet", "paise": -10000 },
+        "expected": { "walletDeltaPaise": "-10000", "expenseDeltaPaise": "10000" }
+      },
+      "wallet_transfer_500": {
+        "debit": { "account": "cash_wallet", "paise": 50000 },
+        "credit": { "account": "bank_wallet", "paise": -50000 },
+        "expected": { "combinedWalletDeltaPaise": "0", "incomeDeltaPaise": "0", "expenseDeltaPaise": "0" }
+      },
+      "partial_refund_30_of_100": {
+        "debit": { "account": "wallet", "paise": 3000 },
+        "credit": { "account": "food_expense", "paise": -3000 },
+        "expected": { "walletDeltaPaise": "3000", "expenseDeltaPaise": "-3000", "incomeDeltaPaise": "0" }
+      },
+      "shared_expense_payer_1200_4way": {
+        "postings": [
+          { "account": "personal_expense", "signedPaise": "30000" },
+          { "account": "receivable", "signedPaise": "90000" },
+          { "account": "wallet", "signedPaise": "-120000" }
+        ],
+        "expected": { "walletDeltaPaise": "-120000", "expenseDeltaPaise": "30000", "receivableDeltaPaise": "90000" }
+      },
+      "participant_accepts_share": {
+        "postings": [
+          { "account": "personal_expense", "signedPaise": "30000" },
+          { "account": "payable", "signedPaise": "-30000" }
+        ],
+        "expected": { "walletDeltaPaise": "0", "expenseDeltaPaise": "30000", "payableIncreasePaise": "30000" }
+      },
+      "receive_settlement": {
+        "postings": [
+          { "account": "wallet", "signedPaise": "30000" },
+          { "account": "receivable", "signedPaise": "-30000" }
+        ],
+        "expected": { "walletDeltaPaise": "30000", "receivableDeltaPaise": "-30000", "incomeDeltaPaise": "0" }
+      },
+      "pay_settlement": {
+        "postings": [
+          { "account": "payable", "signedPaise": "30000" },
+          { "account": "wallet", "signedPaise": "-30000" }
+        ],
+        "expected": { "walletDeltaPaise": "-30000", "payableDecreasePaise": "30000", "expenseDeltaPaise": "0" }
+      },
+      "income_scholarship": {
+        "debit": { "account": "wallet", "paise": 250000 },
+        "credit": { "account": "scholarship_income", "paise": -250000 },
+        "expected": { "walletDeltaPaise": "250000", "incomeDeltaPaise": "250000", "expenseDeltaPaise": "0" }
+      },
+      "refund_exceeds_original_rejected": {
+        "description": "Refund cumulative cap: original 10000 paise, attempted refund 12000 paise should be rejected",
+        "shouldFail": true,
+        "errorCode": "REFUND_CAP_EXCEEDED"
+      }
+    },
+    "safe_to_spend": {
+      "example_1": { "B": 580000, "F": 150000, "S": 50000, "O": 0, "N": 15, "A": 380000, "daily_paise": 25333, "daily_rupees": "253.33" },
+      "example_2_with_obligations": { "B": 580000, "F": 150000, "S": 50000, "O": 30000, "N": 15, "A": 350000, "daily_paise": 23333, "daily_rupees": "233.33" },
+      "example_3_negative_balance": { "B": 10000, "F": 20000, "S": 5000, "O": 0, "N": 5, "A": -15000, "daily_paise": 0, "daily_rupees": "0", "shortfall_paise": 15000 },
+      "example_4_expired_cycle": { "B": 50000, "F": 0, "S": 0, "O": 0, "N": 0, "A": 50000, "daily_paise": null, "daily_rupees": null, "status": "EXPIRED" },
+      "simulation_purchase_800": { "availablePaise": 380000, "purchasePaise": 80000, "days": 15, "expectedAfterPaise": 300000, "expectedDailyPaise": 20000, "mutates": false }
+    },
+    "splits": {
+      "equal_100_3": { "total_paise": 10000, "participants": 3, "stableOrder": ["A","B","C"], "expectedSharesPaise": ["3334","3333","3333"] },
+      "equal_1200_4": { "total_paise": 120000, "participants": 4, "stableOrder": ["A","B","C","D"], "expectedSharesPaise": ["30000","30000","30000","30000"] },
+      "percentage_33_33_34": { "total_paise": 10001, "basisPoints": [3333,3333,3334], "stableOrder": ["A","B","C"], "expectedSharesPaise": ["3333","3333","3335"] },
+      "percentage_50_30_20": { "total_paise": 10000, "basisPoints": [5000,3000,2000], "stableOrder": ["A","B","C"], "expectedSharesPaise": ["5000","3000","2000"] },
+      "exact_shares": { "total_paise": 10000, "shares_paise": [3000, 4000, 3000], "description": "Exact paise amounts summing to total" },
+      "payer_zero_share": { "total_paise": 9000, "participants": 4, "payerIndex": 0, "expectedSharesPaise": ["0","3000","3000","3000"], "description": "Payer covers others, zero own share" },
+      "duplicate_concurrent_settlement": { "description": "Two simultaneous settlements for same obligation should not double-count; second should be idempotent or rejected" },
+      "overpay_rejected": { "outstanding_paise": 30000, "attempted_paise": 35000, "shouldFail": true, "errorCode": "SETTLEMENT_OVERPAY" }
+    },
+    "forecast": {
+      "insufficient_history": { "lookback_days": 7, "observed_days": 3, "pace_paise_per_day": 0, "result": "no_forecast_not_infinity" },
+      "rolling_14_day": { "lookback_days": 14, "min_observed_days": 7, "exclude": ["transfers","repayments","reserved_savings","planned_fixed_obligations"] },
+      "zero_pace": { "observed_days": 14, "total_paise": 0, "result": "no_forecast_not_infinity" },
+      "refund_in_lookback": { "description": "Refunds in lookback period reduce net spending pace; should not create negative pace" },
+      "prior_period_comparison": { "description": "Compare current pace to equal-length prior period; use absolute difference when prior is zero; no invalid percentage divide" }
+    },
+    "recurring": {
+      "monthly_anchor_31": { "anchor_day": 31, "february": 28, "march": 31, "description": "Clamps to last day of shorter month without shifting anchor" },
+      "monthly_anchor_30": { "anchor_day": 30, "february": 28, "march": 30, "description": "Anchor 30 clamps Feb to 28" },
+      "leap_year_feb_29": { "anchor_day": 29, "leap_year_feb": 29, "non_leap_feb": 28, "description": "Feb 29 anchor clamps to 28 in non-leap years" },
+      "pause_skip_edit_future_only": { "description": "Pause/skip/edit affect future occurrences only; posted occurrences immutable" },
+      "worker_crash_retry_no_double_post": { "description": "Worker crash/restart retries unique occurrence key; must not double-post" },
+      "auto_post_disabled_by_default": { "description": "Auto-post off by default; user must explicitly confirm each occurrence" }
+    },
+    "rounding": {
+      "paise_precision": 1,
+      "negative_amounts": "rejected",
+      "scientific_notation": "rejected",
+      "max_decimals": 2,
+      "integer_paise_input_validation": { "valid": ["10000", "12345", "0"], "invalid": ["100.50", "-100", "1e5", "NaN", "100.123"] }
+    },
+    "concurrency": {
+      "simultaneous_wallet_transfers": { "description": "Two concurrent transfers between same wallets; stable lock ordering prevents deadlock; both succeed with correct final balance" },
+      "simultaneous_expense_same_wallet": { "description": "Two concurrent expenses from same wallet; serializable isolation or row-level locks; both recorded, final balance correct" },
+      "duplicate_idempotency_key_same_body": { "idempotencyKey": "idem-123", "body": { "amountPaise": 10000 }, "expected": "return_prior_committed_result" },
+      "duplicate_idempotency_key_different_body": { "idempotencyKey": "idem-123", "body1": { "amountPaise": 10000 }, "body2": { "amountPaise": 20000 }, "expected": "409_conflict" },
+      "concurrent_savings_reservation": { "description": "Two concurrent savings reservations from same wallet; net reservation cannot exceed eligible funds; second should be rejected or wait" },
+      "concurrent_split_settlement": { "description": "Two participants settling same obligation concurrently; partial allocations bounded to outstanding; no double-count" }
+    },
+    "savings_reservations": {
+      "single_reservation": { "wallet_balance_paise": 500000, "reserve_paise": 100000, "expected_available_after": 400000 },
+      "two_concurrent_reservations": { "wallet_balance_paise": 500000, "reserve1_paise": 200000, "reserve2_paise": 200000, "expected_available_after": 100000 },
+      "over_reserve_rejected": { "wallet_balance_paise": 500000, "existing_reserve_paise": 400000, "attempt_reserve_paise": 200000, "shouldFail": true, "errorCode": "INSUFFICIENT_FUNDS_FOR_RESERVATION" },
+      "release_reservation": { "reserved_paise": 100000, "release_paise": 30000, "expected_reserved_after": 70000, "expected_available_after": 430000 },
+      "release_exceeds_reserve_rejected": { "reserved_paise": 100000, "attempt_release_paise": 150000, "shouldFail": true, "errorCode": "RELEASE_EXCEEDS_RESERVE" },
+      "goal_completion_does_not_consume_cash": { "description": "Goal archive resolves reservations first; actual purchase consumes cash separately" },
+      "underfunded_reserve_warning": { "description": "Later expense may cause underfunded reserve; warning emitted, no silent mutation" }
+    },
+    "allowance_cycles": {
+      "weekly_cycle": { "cadence": "WEEKLY", "start": "2026-01-05", "end_exclusive": "2026-01-12", "description": "Weekly cycle boundaries inclusive start, exclusive end" },
+      "monthly_cycle": { "cadence": "MONTHLY", "start": "2026-01-01", "end_exclusive": "2026-02-01", "description": "Monthly cycle; next allowance date separate from cycle end" },
+      "custom_cycle": { "cadence": "CUSTOM", "start": "2026-01-15", "end_exclusive": "2026-02-15", "description": "Custom date range; no fixed cadence" },
+      "irregular_cycle": { "cadence": "IRREGULAR", "start": "2026-01-01", "end_exclusive": "2026-03-01", "next_allowance_date": "2026-02-15", "description": "Irregular with explicit next allowance date" },
+      "carryover_enabled": { "description": "Carryover adds unspent balance to next cycle budget limit; never duplicates actual wallet balance" },
+      "carryover_disabled": { "description": "No carryover; each cycle independent" },
+      "one_active_cycle_per_user": { "description": "Constraint: only one active allowance cycle per user at any time" },
+      "expired_cycle_no_horizon": { "description": "Expired cycle returns needs_setup/expired status; no fabricated daily allowance" }
+    },
+    "invalid_cases": [
+      "nonzero ledger sum",
+      "mixed ledger owner",
+      "duplicate reversal",
+      "same idempotency key different payload",
+      "cross-owner wallet transfer",
+      "refund exceeds remaining original expense",
+      "split shares not equal total",
+      "settlement overpayment",
+      "duplicate recurring occurrence",
+      "release exceeds reserve",
+      "AI candidate save without confirmation",
+      "expired input draft",
+      "failed UPI payment parsed as successful",
+      "negative amount in transaction input",
+      "scientific notation in amount",
+      "more than 2 decimal places in amount",
+      "zero or negative paise in ledger posting",
+      "transaction effective date outside allowance cycle",
+      "category mismatch: expense category used for income transaction",
+      "wallet not included in budget used for budget calculation",
+      "guest contact settlement without explicit consent",
+      "participant ledger entry posted before acceptance"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# Production-readiness audit prompt
+Review PRD/DECISIONS, all acceptance criteria, existing code and PROGRESS. Check actual backend and frontend, no fake flows. Run unit/integration/security/E2E/contract/lint/typecheck/build/audit; verify financial reconciliation, data isolation, Neon deployment/config, auth, real SMTP/Google, receipt ACL, jobs, backups restore, AI fallback and quota, privacy/deletion, accessibility, mobile/PWA install/cache/offline and responsive UI. Inspect all pages for misalignment, hover/focus, missing states, dead controls, generic content. Check release-blocking legal/age/retention/provider costs and deployment approvals. Fix only scoped issues with regression tests. Provide pass/fail evidence and known risks, no fabricated metrics. Mark not ready if any blocker remains. Update PROGRESS, no unapproved deployment.
+
+
+---

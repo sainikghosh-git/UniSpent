@@ -1,0 +1,7 @@
+# Planning kit validation
+15 Dec 2026: verified the original InvoiceSide file from the library and inspected the two included UniSpent PNG assets. Confirmed the white and transparent artwork dimensions (2172 × 724), with actual alpha on the transparent file. The approved white version is the primary asset; transparent source has minor edge artifacts at high zoom, so inspect any production raster/vector treatment with the owner. No new logo generated.
+
+Parsed all JSON and OpenAPI YAML, resolved internal OpenAPI references, checked unique operation IDs and path parameters, and independently recomputed ledger posting sums, safe-to-spend and equal/percentage split examples. The OpenAPI draft has 84 paths, 107 operations, and 76 component schemas. Full OpenAPI validator was unavailable in this environment; run one in Phase 0 and refine role-specific response bodies, status codes, provider auth routes, route ordering, examples and negative cases before implementation. Starter Postman collection has seven smoke requests, not complete coverage and not executed. No application was built, package versions installed, migrations run, live credentials used or provider integration tested. All actual security and production readiness remain unverified. The API contract, database logical model and limits are implementation proposals, not production code.
+
+
+---
