@@ -35,7 +35,7 @@ export function json(data: unknown) {
 }
 export const ok = (res: Response, data: unknown, status = 200) =>
   res.status(status).json({ success: true, data });
-export function list(req: Request, res: Response, rows: { id: string }[]) {
+export function list(req: Request, res: Response, rows: { id: string }[],meta?:object) {
   const { limit, cursor } = z
     .object({ limit: z.coerce.number().int().min(1).max(100).default(25), cursor: id.optional() })
     .parse(req.query);
@@ -43,7 +43,7 @@ export function list(req: Request, res: Response, rows: { id: string }[]) {
   check(!cursor || start, 'INVALID_CURSOR', 400);
   const data = rows.slice(start, start + limit),
     hasMore = start + limit < rows.length;
-  res.json({ success: true, data, pagination: { hasMore, nextCursor: hasMore ? data.at(-1)?.id : null } });
+  res.json({ success: true, data, ...meta, pagination: { hasMore, nextCursor: hasMore ? data.at(-1)?.id : null } });
 }
 export function hash(data: unknown) {
   return createHash('sha256')
@@ -128,5 +128,7 @@ export async function notice(
   dedupeKey: string,
   payload: Prisma.InputJsonValue,
 ) {
-  await db.notification.createMany({ data: [{ ownerId, type, dedupeKey, payload }], skipDuplicates: true });
+  const created = await db.notification.createManyAndReturn({data:[{ownerId,type,dedupeKey,payload}],skipDuplicates:true})
+  if(created[0]&&(await db.preference.findUnique({where:{userId:ownerId}}))?.emailNotifications)
+   await db.outboxEvent.create({data:{aggregateId:created[0].id,kind:'NOTIFICATION',payload:{},nextAttempt:new Date()}})
 }

@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
-  title: UniSpent proposed REST API
+  title: UniSpent development REST API
   version: 1.0.0-draft
   description: >
     Phased application contract. See auth.yaml for Neon session operations. Send the session
     cookie on private calls and a trusted Origin with JSON on writes. A bearer JWT alone is insufficient.
-    Financial routes remain planned. See docs/PHASE_2_IDENTITY.md for scope.
+    Amounts are decimal paise strings. Dates are local calendar days with exclusive ends. See docs/BACKEND_HANDOFF.md.
 servers:
 - url: http://localhost:4000/api/v1
-  description: Proposed local API
+  description: Local API
 security:
 - sessionCookie: []
 paths:
@@ -271,7 +271,7 @@ paths:
       operationId: delete_account
       description: Reauthentication; approved retention policy and revoke sessions; no immediate unsafe cascade.
       responses:
-        '200':
+        '202':
           description: Successful operation
           content:
             application/json:
@@ -1008,6 +1008,8 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: sort, in: query, schema: {type: string, enum: [asc, desc]}}
+      - {name: includeReversed, in: query, schema: {type: boolean}}
       - name: cursor
         in: query
         schema:
@@ -3692,6 +3694,14 @@ paths:
       summary: Confirm occurrence
       operationId: post_recurring_occurrences_id_confirm
       description: Apply module business rules, ownership checks and validation defined in accompanying specs.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {paymentMethod: {type: string, enum: [UPI, CASH, CARD, BANK_TRANSFER, OTHER]}}
+              additionalProperties: false
       responses:
         '200':
           description: Successful operation
@@ -4530,6 +4540,16 @@ paths:
                 - success
                 - data
                 additionalProperties: false
+        '202':
+          description: Friend invitation pending consent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {const: true}
+                  data: {$ref: '#/components/schemas/Member'}
+                required: [success, data]
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -5974,6 +5994,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Notification'
+                  unreadCount: {type: integer, minimum: 0}
                   pagination:
                     type: object
                     properties:
@@ -6263,6 +6284,11 @@ paths:
               schema:
                 type: string
                 format: binary
+        '410':
+          description: Export expired
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -6582,6 +6608,9 @@ components:
     Profile:
       type: object
       properties:
+        emailNotifications: *id002
+        aiConsent: *id002
+        retainReceipts: *id002
         id: *id001
         suggestedCategories:
           type: array
@@ -6623,6 +6652,9 @@ components:
     ProfilePatch:
       type: object
       properties:
+        emailNotifications: *id002
+        aiConsent: *id002
+        retainReceipts: *id002
         displayName: *id004
         timezone:
           type: string
@@ -6757,6 +6789,8 @@ components:
     TransactionInput:
       type: object
       properties:
+        merchant: *id004
+        notes: {type: string, maxLength: 500}
         kind: &id013
           type: string
           enum:
@@ -6788,6 +6822,8 @@ components:
     Transaction:
       type: object
       properties:
+        merchant: *id004
+        notes: {type: string, maxLength: 500}
         id: *id001
         kind:
           type: string
@@ -6825,6 +6861,8 @@ components:
     TransactionPatch:
       type: object
       properties:
+        merchant: *id004
+        notes: {type: string, maxLength: 500}
         kind: *id013
         walletId: *id001
         categoryId: *id001
@@ -6832,7 +6870,6 @@ components:
         effectiveDate: *id003
         description: *id011
         paymentMethod: *id012
-        receiptId: *id001
         expectedVersion: *id006
       required:
       - expectedVersion
@@ -6878,6 +6915,7 @@ components:
     Adjustment:
       type: object
       properties:
+        confirmNegative: *id002
         deltaPaise: *id005
         effectiveDate: *id003
         reason:
@@ -7340,6 +7378,7 @@ components:
           enum:
           - EQUAL
           - EXACT
+          - CUSTOM
           - PERCENTAGE
         shares:
           type: array
@@ -7371,6 +7410,8 @@ components:
             properties:
               memberId: *id001
               amountPaise: *id010
+              obligationId: *id001
+              paidPaise: *id010
               confirmationStatus:
                 type: string
             required:
@@ -7445,6 +7486,7 @@ components:
     Settlement:
       type: object
       properties:
+        allocations: {$ref: '#/components/schemas/SettlementInput/properties/allocations'}
         id: *id001
         groupId: *id001
         payerMemberId: *id001
@@ -7726,6 +7768,9 @@ components:
     ExportInput:
       type: object
       properties:
+        walletId: *id001
+        categoryId: *id001
+        confirmUnmasked: *id002
         format:
           type: string
           enum:
@@ -7747,6 +7792,7 @@ components:
     ExportJob:
       type: object
       properties:
+        format: {type: string, enum: [CSV, PDF, JSON]}
         id: *id001
         status:
           type: string
@@ -7775,6 +7821,12 @@ components:
     Analytics:
       type: object
       properties:
+        daily:
+          type: array
+          items:
+            type: object
+            properties: {date: *id003, amountPaise: *id005, incomePaise: *id005}
+            required: [date, amountPaise, incomePaise]
         startDate: *id003
         endExclusive: *id003
         incomePaise: *id005
@@ -7813,6 +7865,26 @@ components:
     Dashboard:
       type: object
       properties:
+        privacyMode: *id002
+        series: {$ref: '#/components/schemas/Analytics/properties/series'}
+        categories: {$ref: '#/components/schemas/Analytics/properties/categories'}
+        daily: {$ref: '#/components/schemas/Analytics/properties/daily'}
+        currentCycle: {type: [object, 'null']}
+        budgets: {type: array, items: {$ref: '#/components/schemas/Budget'}}
+        alerts: {type: array, items: {$ref: '#/components/schemas/Budget'}}
+        savings: {type: array, items: {$ref: '#/components/schemas/Goal'}}
+        forecast: {$ref: '#/components/schemas/Forecast'}
+        distribution:
+          type: array
+          items:
+            type: object
+            properties: {walletId: *id001, name: *id004, balancePaise: *id005, reservedPaise: *id010, underfunded: *id002, includeInBudget: *id002}
+        outstanding:
+          type: array
+          items:
+            type: object
+            properties: {groupId: *id001, purpose: {type: string}, amountPaise: *id005}
+        upcoming: {type: array, items: {type: object}}
         balancePaise: *id005
         expensePaise: *id005
         reservedPaise: *id010
@@ -7860,7 +7932,9 @@ components:
           - required: [displayName]
         wallets:
           type: array
-          maxItems: 0
+          maxItems: 10
+          items: {$ref: '#/components/schemas/WalletInput'}
+        cycle: {$ref: '#/components/schemas/CycleInput'}
       required: [profile, wallets]
       additionalProperties: false
     AdminMetrics:

@@ -1,3 +1,4 @@
+import {contact} from './modules/finance/support'
 import analyticsRoutes from './modules/finance/analytics';
 import planningRoutes from './modules/finance/planning';
 import recurringRoutes from './modules/finance/recurring';
@@ -6,6 +7,8 @@ import billsRoutes from './modules/finance/bills';
 import settlementsRoutes from './modules/finance/settlements';
 import storageRoutes from './modules/finance/storage';
 import draftsRoutes from './modules/finance/drafts';
+import exportsRoutes from './modules/finance/exports'
+import supportRoutes from './modules/finance/support'
 import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
@@ -107,6 +110,7 @@ export function createApp(): express.Application {
     logger.debug({ requestId: req.requestId, method: req.method }, 'API request');
     next();
   });
+  app.post('/api/v1/contact',writeRateLimiter, express.json({limit:'12kb'}),contact)
   app.use('/api/v1/auth', authRateLimiter, express.json({ limit: '16kb' }), authRoutes);
   app.use(
     '/api/v1',
@@ -123,6 +127,8 @@ export function createApp(): express.Application {
     settlementsRoutes,
     storageRoutes,
     draftsRoutes,
+    exportsRoutes,
+    supportRoutes,
     financeRoutes,
   );
 

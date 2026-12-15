@@ -347,7 +347,7 @@ r.post('/favorites', async (req, res) => {
       })
     ).id;
   });
-  ok(res, { id: fid, ...v }, 201);
+  ok(res, { id: fid,version:1, ...v }, 201);
 });
 r.get('/favorites', async (req, res) => {
   list(
@@ -356,7 +356,7 @@ r.get('/favorites', async (req, res) => {
     (await db.favorite.findMany({ where: { ownerId: req.user!.id }, orderBy: { id: 'asc' } })).map((x) => ({
       id: x.id,
       label: x.label,
-      transaction: x.template,
+      transaction: x.template,version:1,
     })),
   );
 });

@@ -5,6 +5,7 @@ import { identify } from '../modules/identity/provider.js';
 
 declare module 'express-serve-static-core' {
   interface Request {
+    authenticatedAt?: Date;
     user?: { id: string; emailVerified: boolean };
   }
 }

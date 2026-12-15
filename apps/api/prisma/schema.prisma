@@ -45,6 +45,7 @@ model Profile {
 }
 
 model Preference {
+  emailNotifications Boolean @default(false)
   retainReceipts Boolean @default(false)
   aiConsent Boolean @default(false)
   id            String   @id @default(uuid())

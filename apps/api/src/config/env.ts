@@ -37,6 +37,8 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
+  BREVO_API_KEY:z.string().optional(),
+  ADMIN_PROFILE_IDS:z.string().default(''),
   EMAIL_FROM: z.string().email().optional(),
 
   // Google OAuth (Neon Auth managed)

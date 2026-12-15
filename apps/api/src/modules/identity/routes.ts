@@ -82,7 +82,7 @@ async function profile(id: string) {
     lifestyle: v.lifestyle ?? undefined,
     theme: v.theme,
     privacyMode: v.privacyMode,
-    aiConsent: v.aiConsent,
+    emailNotifications:v.emailNotifications,aiConsent: v.aiConsent,
     retainReceipts: v.retainReceipts,
     notificationPreferences: {
       allowance: v.notifyAllowance,

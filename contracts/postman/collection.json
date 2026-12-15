@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "UniSpent backend checks",
-    "description": "Use the local cookie jar. Run anonymous checks first. Use only controlled mailboxes and Postman Vault. Future finance requests remain unimplemented.",
+    "description": "Use only isolated development sessions and synthetic accounts. Run the ledger walkthrough after authentication. Other requests are individual references. Choose a user, set the IDs and dates, and review every write. Never export a populated environment.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -149,7 +149,7 @@
       ]
     },
     {
-      "name": "Phase 2 \u2014 interactive, set Vault values between steps",
+      "name": "Phase 2 — interactive, set Vault values between steps",
       "item": [
         {
           "name": "register",
@@ -668,6 +668,4884 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Development ledger walkthrough",
+      "item": [
+        {
+          "name": "get_health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/health",
+            "description": "Liveness"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_ready",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/ready",
+            "description": "Readiness"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/me",
+            "description": "Read current profile"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_wallets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets",
+            "description": "Create wallet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test cash\", \"kind\": \"CASH\", \"openingBalancePaise\": \"50000\", \"effectiveDate\": \"{{today}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"walletId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_wallets_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}",
+            "description": "Read wallet"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_transactions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions",
+            "description": "Create transaction",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"kind\": \"EXPENSE\", \"walletId\": \"{{walletId}}\", \"paymentMethod\": \"CASH\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"transactionId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_transactions_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}",
+            "description": "Read transaction"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions",
+            "description": "List transactions"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_budgets_simulate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/simulate",
+            "description": "Simulate hypothetical purchase",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"purchasePaise\": \"500\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_dashboard_overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/dashboard/overview",
+            "description": "Dashboard summary"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_analytics_calendar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics/calendar",
+            "description": "Read calendar"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications",
+            "description": "List notifications"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Individual application requests — run selectively",
+      "item": [
+        {
+          "name": "patch_me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/me",
+            "description": "Update preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"privacyMode\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/onboarding",
+            "description": "Complete onboarding",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"profile\": {\"displayName\": \"Fixture\"}, \"wallets\": []}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/account",
+            "description": "Request account deletion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"confirm\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));",
+                  "if(pm.variables.get(\"confirmSyntheticDeletion\") !== \"YES\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_wallets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets",
+            "description": "List wallets"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_wallets_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}",
+            "description": "Update wallet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"name\": \"Cash updated\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_wallets_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}/archive",
+            "description": "Archive wallet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "List categories"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "description": "Create category",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"label\": \"Fixture\", \"kind\": \"EXPENSE\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"categoryId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_categories_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "description": "Read category"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_categories_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "description": "Update category",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"label\": \"Changed\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_categories_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}/archive",
+            "description": "Archive category",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_transactions_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}",
+            "description": "Update transaction",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"amountPaise\": \"125\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_transactions_id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}",
+            "description": "Reverse transaction",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"reason\": \"Fixture correction\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_allowance_cycles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/allowance-cycles",
+            "description": "List allowance-cycles"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_allowance_cycles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/allowance-cycles",
+            "description": "Create allowance cycle",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"{{today}}\", \"endExclusive\": \"{{endDate}}\", \"cadence\": \"CUSTOM\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"cycleId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_allowance_cycles_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/allowance-cycles/{{cycleId}}",
+            "description": "Read allowance cycle"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_allowance_cycles_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/allowance-cycles/{{cycleId}}",
+            "description": "Update allowance cycle",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"carryover\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_budgets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets",
+            "description": "List budgets"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_budgets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets",
+            "description": "Create budget",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cycleId\": \"{{cycleId}}\", \"limitPaise\": \"9000\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"budgetId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_budgets_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/{{budgetId}}",
+            "description": "Read budget"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_budgets_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/{{budgetId}}",
+            "description": "Update budget",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"limitPaise\": \"5000\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_budgets_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/{{budgetId}}/archive",
+            "description": "Archive budget",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_savings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/savings",
+            "description": "List savings"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_savings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/savings",
+            "description": "Create savings goal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"label\": \"Savings\", \"targetPaise\": \"10000\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"goalId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_savings_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/savings/{{goalId}}",
+            "description": "Read savings goal"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_savings_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/savings/{{goalId}}",
+            "description": "Update savings goal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"targetPaise\": \"12000\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_savings_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/savings/{{goalId}}/archive",
+            "description": "Archive savings goal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_recurring",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring",
+            "description": "List recurring"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring",
+            "description": "Create recurring rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"walletId\": \"{{walletId}}\", \"label\": \"Bill\", \"amountPaise\": \"100\", \"cadence\": \"WEEKLY\", \"kind\": \"EXPENSE\", \"anchorDate\": \"{{today}}\", \"timezone\": \"Asia/Kolkata\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"ruleId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_recurring_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/{{ruleId}}",
+            "description": "Read recurring rule"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_recurring_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/{{ruleId}}",
+            "description": "Update recurring rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"label\": \"Edited bill\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/{{ruleId}}/archive",
+            "description": "Archive recurring rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_groups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/groups",
+            "description": "List groups"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups",
+            "description": "Create group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"label\": \"Study\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"groupId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_groups_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}",
+            "description": "Read group"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patch_groups_id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}",
+            "description": "Update group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"label\": \"Study group\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups_id_archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/archive",
+            "description": "Archive group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_wallets_id_adjust",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}/adjust",
+            "description": "Record balance adjustment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deltaPaise\": \"100\", \"reason\": \"Fixture\", \"effectiveDate\": \"{{today}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/transfers",
+            "description": "Record wallet transfer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"fromWalletId\": \"{{walletId}}\", \"toWalletId\": \"{{destinationId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_transactions_id_refunds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}/refunds",
+            "description": "Record refund",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"walletId\": \"{{walletId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_favorites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites",
+            "description": "List favorites"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_favorites",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites",
+            "description": "Create favorite",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"label\": \"Snack\", \"transaction\": {\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"kind\": \"EXPENSE\", \"walletId\": \"{{walletId}}\", \"paymentMethod\": \"CASH\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"favoriteId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_favorites_id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites/{{favoriteId}}",
+            "description": "Remove favorite",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_allowance_cycles_id_close",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/allowance-cycles/{{cycleId}}/close",
+            "description": "Close allowance cycle",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_budgets_safe_to_spend",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/safe-to-spend",
+            "description": "Calculate safe daily spending"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_budgets_forecast",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/budgets/forecast",
+            "description": "Calculate spending forecast"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_savings_id_reserve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/savings/{{goalId}}/reserve",
+            "description": "Reserve funds",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"walletId\": \"{{walletId}}\", \"amountPaise\": \"250\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_savings_id_release",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/savings/{{goalId}}/release",
+            "description": "Release funds",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"walletId\": \"{{walletId}}\", \"amountPaise\": \"250\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring_id_pause",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/{{ruleId}}/pause",
+            "description": "Pause rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring_id_resume",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/{{ruleId}}/resume",
+            "description": "Resume rule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_recurring_occurrences",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/occurrences",
+            "description": "List scheduled occurrences"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring_occurrences_id_confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/occurrences/{{occurrenceId}}/confirm",
+            "description": "Confirm occurrence",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_recurring_occurrences_id_skip",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recurring/occurrences/{{occurrenceId}}/skip",
+            "description": "Skip occurrence",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_analytics_overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics/overview",
+            "description": "Read overview"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_analytics_trends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics/trends",
+            "description": "Read trends"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_analytics_weekly_recap",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/analytics/weekly-recap",
+            "description": "Read weekly-recap"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_friends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/friends",
+            "description": "List friends"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_friends_invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/friends/invite",
+            "description": "Create invitation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{inviteEmail}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_friends_guests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/friends/guests",
+            "description": "Create private guest contact",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"displayName\": \"Guest\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_friends_id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/friends/{{friendId}}",
+            "description": "Remove friendship",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_invitations_accept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/invitations/accept",
+            "description": "Accept invitation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"token\": \"{{invitationId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_invitations_decline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/invitations/decline",
+            "description": "Decline invitation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"token\": \"{{invitationId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_groups_id_members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/members",
+            "description": "List group members"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups_id_members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/members",
+            "description": "Add authorized participant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"friendId\": \"{{friendId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member or invitation\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups_id_invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/invite",
+            "description": "Create group invitation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{inviteEmail}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_groups_id_members_memberId",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/members/{{memberId}}",
+            "description": "Remove member subject to obligations",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_groups_id_expenses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/expenses",
+            "description": "List shared expenses"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups_id_expenses",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/expenses",
+            "description": "Create shared expense",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"walletId\": \"{{walletId}}\", \"payerMemberId\": \"{{payerMemberId}}\", \"mode\": \"EQUAL\", \"shares\": [{\"memberId\": \"{{payerMemberId}}\"}, {\"memberId\": \"{{participantMemberId}}\"}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_groups_id_expenses_preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/expenses/preview",
+            "description": "Preview split shares",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"walletId\": \"{{walletId}}\", \"payerMemberId\": \"{{payerMemberId}}\", \"mode\": \"EQUAL\", \"shares\": [{\"memberId\": \"{{payerMemberId}}\"}, {\"memberId\": \"{{participantMemberId}}\"}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_groups_id_balances",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/groups/{{groupId}}/balances",
+            "description": "List group balances"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_shared_expenses_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/shared-expenses/{{billId}}",
+            "description": "Read shared expense"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_shared_expenses_id_confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/shared-expenses/{{billId}}/confirm",
+            "description": "Confirm own share",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_shared_expenses_id_dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/shared-expenses/{{billId}}/dispute",
+            "description": "Dispute own share",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"reason\": \"Please review\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_shared_expenses_id_reverse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/shared-expenses/{{billId}}/reverse",
+            "description": "Reverse shared expense with approval",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"reason\": \"Fixture correction\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_settlements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/settlements",
+            "description": "List settlements"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_settlements",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/settlements",
+            "description": "Record external settlement",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"groupId\": \"{{groupId}}\", \"payerMemberId\": \"{{participantMemberId}}\", \"receiverMemberId\": \"{{payerMemberId}}\", \"walletId\": \"{{walletId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"settlementId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_settlements_id_confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/settlements/{{settlementId}}/confirm",
+            "description": "Confirm own settlement entry",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"walletId\": \"{{walletId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_settlements_id_reverse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/settlements/{{settlementId}}/reverse",
+            "description": "Reverse settlement with approval",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedVersion\": 1, \"reason\": \"Fixture correction\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_ai_parse_expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ai/parse-expense",
+            "description": "Propose expenses from text",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Aaj auto mein 50 aur lunch mein 120\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_receipts_parse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/receipts/parse",
+            "description": "Propose expenses from extracted receipt text",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"files\": [{\"clientFileId\": \"one\", \"mimeType\": \"image/png\", \"extractedText\": \"Total INR 80\"}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_input_drafts_id_confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/input-drafts/{{draftId}}/confirm",
+            "description": "Confirm selected expense candidates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rows\": [{\"candidateId\": \"{{candidateId}}\", \"transaction\": {\"amountPaise\": \"100\", \"effectiveDate\": \"{{today}}\", \"kind\": \"EXPENSE\", \"walletId\": \"{{walletId}}\", \"paymentMethod\": \"CASH\"}}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_input_drafts_id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/input-drafts/{{draftId}}",
+            "description": "Cancel unconfirmed draft",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_receipts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/receipts",
+            "description": "Upload optional original receipt",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "storeOriginal",
+                  "type": "text",
+                  "value": "true"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"receiptId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_receipts_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/receipts/{{receiptId}}",
+            "description": "Read authorized receipt metadata"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete_receipts_id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/receipts/{{receiptId}}",
+            "description": "Remove optional original receipt",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_receipts_id_download",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/receipts/{{receiptId}}/download",
+            "description": "Get short-lived authorized receipt URL"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_notifications_id_read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "description": "Mark read",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_notifications_read_all",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/read-all",
+            "description": "Mark all read",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_reports_exports",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/exports",
+            "description": "Create report/export job",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"format\": \"CSV\", \"scope\": \"TRANSACTIONS\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"exportId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_reports_exports_id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/exports/{{exportId}}",
+            "description": "Read export status"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_reports_exports_id_download",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/exports/{{exportId}}/download",
+            "description": "Download authorized export"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/feedback",
+            "description": "Create private feedback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"type\": \"BUG\", \"message\": \"Fixture only\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "post_contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/contact",
+            "description": "Submit public contact",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"type\": \"BUG\", \"message\": \"Fixture only\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_admin_metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/metrics",
+            "description": "Read aggregate operational metrics"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get_admin_feedback",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:4000"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/feedback",
+            "description": "List feedback for moderation"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.variables.get(\"baseUrl\") !== \"http://localhost:4000/api/v1\") pm.execution.skipRequest();",
+                  "const day = n => new Date(Date.now()+19800000+86400000*n).toISOString().slice(0,10);",
+                  "pm.variables.set(\"today\", day(0)); pm.variables.set(\"endDate\", day(7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "billId",
+      "value": ""
+    },
+    {
+      "key": "budgetId",
+      "value": ""
+    },
+    {
+      "key": "candidateId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "cycleId",
+      "value": ""
+    },
+    {
+      "key": "destinationId",
+      "value": ""
+    },
+    {
+      "key": "draftId",
+      "value": ""
+    },
+    {
+      "key": "exportId",
+      "value": ""
+    },
+    {
+      "key": "favoriteId",
+      "value": ""
+    },
+    {
+      "key": "friendId",
+      "value": ""
+    },
+    {
+      "key": "goalId",
+      "value": ""
+    },
+    {
+      "key": "groupId",
+      "value": ""
+    },
+    {
+      "key": "invitationId",
+      "value": ""
+    },
+    {
+      "key": "inviteEmail",
+      "value": ""
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "occurrenceId",
+      "value": ""
+    },
+    {
+      "key": "participantMemberId",
+      "value": ""
+    },
+    {
+      "key": "payerMemberId",
+      "value": ""
+    },
+    {
+      "key": "receiptId",
+      "value": ""
+    },
+    {
+      "key": "ruleId",
+      "value": ""
+    },
+    {
+      "key": "settlementId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "walletId",
+      "value": ""
     }
   ]
 }

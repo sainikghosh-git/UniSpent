@@ -342,6 +342,7 @@ export const profilePatchSchema = z.object({
   lifestyle: lifestyleSchema.optional(),
   theme: themeSchema.optional(),
   privacyMode: z.boolean().optional(),
+  emailNotifications: z.boolean().optional(),
   aiConsent: z.boolean().optional(),
   retainReceipts: z.boolean().optional(),
   notificationPreferences: z.object({

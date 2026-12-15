@@ -34,7 +34,7 @@ router.get('/ready', async (req: Request, res: Response) => {
 
   res.status(statusCode).json({
     success: healthy,
-    data: checks,
+    data: {...checks,status:healthy?'ready':'unavailable'},
   });
 });
 

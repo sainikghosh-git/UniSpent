@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { PrismaClient } from '@prisma/client';
+let contract:typeof import('./contracts')|undefined
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date()),
   users = [randomUUID(), randomUUID()];
 let api: string,
@@ -30,7 +31,7 @@ const call = async (
     },
     body: JSON.stringify(body),
   });
-  const j = await r.json();
+  const j = await r.json();contract?.verify(method,path,r.status,j,body)
   return { status: r.status, data: j.data, error: j.error?.code };
 };
 const success = async (...args: Parameters<typeof call>) => {
@@ -53,6 +54,7 @@ const expense = () => ({
 });
 describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integration', () => {
   beforeAll(async () => {
+    if(process.env.TEST_CONTRACT==='1')contract=await import('./contracts')
     const u = new URL(process.env.DATABASE_URL!);
     if (
       u.hostname !== 'ep-royal-forest-bixbnngq-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
@@ -92,7 +94,7 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
         where: { subject: { in: users }, issuer: 'https://financial-fixture.invalid' },
         data: { status: 'DISABLED' },
       });
-      await db.$disconnect();
+      await db.$disconnect(); contract?.finish()
     }
   }, 20000);
   it('parallel transfers, expenses and idempotent retry', async () => {
@@ -184,7 +186,12 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     expect((await call('/transactions', { ...expense(), categoryId: cat.id, kind: 'INCOME' })).status).toBe(
       404,
     );
-    await success('/allowance-cycles/' + period.id + '/close', { expectedVersion: 1 });
+    await success('/allowance-cycles/'+period.id)
+    await success('/allowance-cycles/'+period.id,{expectedVersion:1,carryover:true},0,'PATCH')
+    await success('/budgets/'+limit.id)
+    await success('/budgets/'+limit.id,{expectedVersion:1,limitPaise:'900'},0,'PATCH')
+    await success('/budgets/'+limit.id+'/archive',{expectedVersion:2})
+    await success('/allowance-cycles/' + period.id + '/close', { expectedVersion: 2 });
   }, 150000);
   it('recurring replay, skip, pause and immutable paid history', async () => {
     const { plus } = await import('../src/modules/finance/core');
@@ -213,7 +220,7 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     const confirm = () => call('/recurring/occurrences/' + rows[0].id + '/confirm', {});
     expect((await Promise.all([confirm(), confirm()])).map((x) => x.status).sort()).toEqual([200, 409]);
     await success('/recurring/occurrences/' + rows[1].id + '/skip', {});
-    const path = '/recurring/' + rule.id;
+    const path = '/recurring/' + rule.id; await success(path);await success('/recurring');
     await success(path + '/pause', { expectedVersion: rule.version });
     await success(path + '/resume', { expectedVersion: rule.version + 1 });
     await success(path, { expectedVersion: rule.version + 2, amountPaise: '777' }, 0, 'PATCH');
@@ -287,6 +294,17 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     await success(shared + '/reverse', { expectedVersion: 2, reason: 'Correction' }, 1);
     await success(shared + '/reverse', { expectedVersion: 3, reason: 'Correction' });
     expect((await success('/dashboard/overview')).balancePaise).toBe(before.balancePaise);
+    const again=await success(path+'/expenses',bill)
+    const next='/shared-expenses/'+again.id
+    await success(next+'/dispute',{expectedVersion:1,reason:'Incorrect'},1)
+    await success(next+'/reverse',{expectedVersion:2,reason:'Correction'})
+    for(const read of [path,path+'/expenses',path+'/balances','/groups','/settlements'])await success(read)
+    await success(member+'/'+participant,{},0,'DELETE')
+    const fresh=await success(path+'/invite',{email})
+    await success('/invitations/decline',{token:fresh.id},1)
+    await success(path,{label:'Updated',expectedVersion:1},0,'PATCH')
+    await success(path+'/archive',{expectedVersion:2})
+    await success('/friends/'+friend.id,{},0,'DELETE')
   }, 200000);
   it.skipIf(!process.env.NEON_STORAGE_SECRET_ACCESS_KEY)(
     'private storage upload, signed download and deletion',
@@ -304,7 +322,7 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
           headers: { Origin: 'http://localhost:4000', 'x-fixture': '0', 'Idempotency-Key': randomUUID() },
           body: form,
         });
-        const j = await r.json();
+        const j = await r.json();contract?.verify('POST','/receipts',r.status,j)
         return { status: r.status as number, id: j.data?.id as string, error: j.error?.code };
       }
       expect((await upload(image)).status).toBe(403);
@@ -317,7 +335,7 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
         expect((await upload(image)).status).toBe(409);
         expect((await call(path + '/download', undefined, 1)).status).toBe(404);
         expect((await call(path, {}, 1, 'DELETE')).status).toBe(404);
-        const link = await success(path + '/download');
+        await success(path);const link = await success(path + '/download');
         const raw = await fetch(link.url.split('?')[0]).catch(() => null);
         expect(raw?.status).toBeOneOf([401, 403, 404]);
         const response = await fetch(link.url).catch(() => null);
@@ -387,4 +405,57 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     await db.inputDraft.update({ where: { id: failed.draftId }, data: { expiresAt: new Date(0) } });
     expect((await approve(failed)).error).toBe('DRAFT_CLOSED');
   }, 120000);
+it('export privacy, notification retries, support and restricted admin',async()=>{
+ const {tick}=await import('../src/modules/finance/jobs')
+ await success('/me',{privacyMode:true,notificationPreferences:{weekly:true}},0,'PATCH')
+ await tick(alice);await tick(alice)
+ const items=await success('/notifications')
+ expect(items.filter((x:{type:string})=>x.type==='WEEKLY_RECAP')).toHaveLength(1)
+ const mark='/notifications/'+items[0].id+'/read'
+ expect((await call(mark,{},1)).status).toBe(404)
+ await success(mark,{})
+ await success('/notifications/read-all',{})
+ expect((await call('/admin/feedback')).status).toBe(403)
+ expect((await call('/admin/metrics')).status).toBe(403)
+ expect((await call('/account',{confirm:true},0,'DELETE')).status).toBe(403)
+ await success('/feedback',{type:'SUPPORT',message:'Test only'})
+ await success('/contact',{type:'BUG',message:'Synthetic test'})
+ await success('/transactions',{...expense(),description:'=SUM(1,2)'})
+ const path='/reports/exports'
+ expect((await call(path,{scope:'TRANSACTIONS',format:'CSV'})).status).toBe(403)
+ for(const format of ['CSV','PDF','JSON']){
+ const job=await success(path,{format,scope:format==='JSON'?'PERSONAL_DATA':'TRANSACTIONS',confirmUnmasked:true})
+ await success(path+'/'+job.id);const url=path+'/'+job.id+'/download'
+ expect((await call(url,undefined,1)).status).toBe(404)
+ const result=await fetch(api+url,{headers:{'x-fixture':'0'}})
+ contract?.verify('GET',url,result.status,null);expect(result.status).toBe(200)
+ const body=await result.text()
+ if(format==='PDF')expect(body.startsWith('%PDF-')).toBe(true)
+ if(format==='CSV')expect(body.includes("'=SUM")).toBe(true)
+ if(format==='JSON')expect(JSON.parse(body).profile.id).toBe(alice)
+ }
+},120000)
+it('application contract and CRUD workflows',async()=>{
+ await success('/onboarding',{profile:{displayName:'Fixture'},wallets:[{...wallet('Start'),openingBalancePaise:'0'}]},1)
+ for(const path of ['health','ready','wallets','categories','transactions','allowance-cycles','budgets','savings','budgets/forecast','analytics/overview','analytics/calendar','analytics/trends','analytics/weekly-recap'])await success('/'+path)
+ const w=await success('/wallets',{...wallet('Empty'),openingBalancePaise:'0'})
+ const path='/wallets/'+w.id
+ await success(path,{name:'Other',expectedVersion:1},0,'PATCH')
+ const adjustment=await success(path+'/adjust',{deltaPaise:'12',reason:'Reconcile',effectiveDate:date})
+ await success('/transactions/'+adjustment.id)
+ await success(path+'/adjust',{deltaPaise:'-12',reason:'Reconcile',effectiveDate:date})
+ await success(path+'/archive',{expectedVersion:2})
+ const category=await success('/categories',{label:'Misc',kind:'EXPENSE'})
+ const cat='/categories/'+category.id
+ await success(cat)
+ await success(cat,{expectedVersion:1,label:'Miscellaneous'},0,'PATCH')
+ await success(cat+'/archive',{expectedVersion:2})
+ const favorite=await success('/favorites',{label:'Coffee',transaction:expense()})
+ await success('/favorites')
+ await success('/favorites/'+favorite.id,{},0,'DELETE')
+ const goal=await success('/savings',{label:'Small',targetPaise:'100'})
+ await success('/savings/'+goal.id,{label:'Edited',expectedVersion:1},0,'PATCH')
+ const draft=await success('/ai/parse-expense',{text:'10 tea'})
+ await success('/input-drafts/'+draft.draftId,{},0,'DELETE')
+},180000)
 });

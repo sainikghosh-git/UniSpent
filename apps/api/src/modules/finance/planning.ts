@@ -289,7 +289,8 @@ for (const [path, get] of [
           }
           return tid!;
         });
-        ok(res, found((await get(db, req.user!.id)).find((x) => x.id === ref)), create ? 201 : 200);
+        const row=found((await get(db, req.user!.id)).find((x) => x.id === ref))
+ok(res,archive&&path==='budgets'?{id:ref,version:row.version,status:'ARCHIVED'}:row, create ? 201 : 200);
       },
     );
   }

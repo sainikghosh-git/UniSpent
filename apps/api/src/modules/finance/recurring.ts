@@ -52,7 +52,7 @@ function view(r: RecurringRule) {
     kind: r.type,
     cadence: r.cadence === 'CUSTOM' ? 'CUSTOM_DAYS' : r.cadence,
     anchorDate: day(r.anchorDate),
-    nextDue: day(r.nextDue),
+    nextDueDate:day(r.nextDue),autoPost:false,
     categoryId: r.categoryId ?? undefined,
     intervalDays: r.intervalDays ?? undefined,
   };
@@ -90,6 +90,7 @@ export async function generate(tx: DB, ownerId: string, end: string) {
         await notice(tx, ownerId, 'BILL_DUE', 'due:' + o.id, { occurrenceId: o.id, kind: o.rule.type });
     }
 }
+function occurrence(x:import('@prisma/client').RecurringOccurrence){return {id:x.id,ruleId:x.ruleId,amountPaise:x.scheduledPaise,status:x.status,dueDate:day(x.dueDate),transactionId:x.transactionId??undefined,version:x.version}}
 const r = Router();
 r.get('/recurring/occurrences', async (req, res) => {
   const rows = await db.recurringOccurrence.findMany({
@@ -99,7 +100,7 @@ r.get('/recurring/occurrences', async (req, res) => {
   list(
     req,
     res,
-    rows.map((x) => ({ ...x, dueDate: day(x.dueDate) })),
+    rows.map(occurrence),
   );
 });
 for (const skip of [true, false])
@@ -142,7 +143,7 @@ for (const skip of [true, false])
       });
       return oid;
     });
-    ok(res, await db.recurringOccurrence.findUniqueOrThrow({ where: { id: oid, ownerId: req.user!.id } }));
+    ok(res,occurrence(await db.recurringOccurrence.findUniqueOrThrow({ where: { id: oid, ownerId: req.user!.id } })));
   });
 r.get('/recurring', async (req, res) => {
   list(

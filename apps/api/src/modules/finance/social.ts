@@ -309,7 +309,7 @@ r.post('/groups/:id/members', async (req, res) => {
   if (v.friendId) ok(res, { id: ref, displayName: 'Invitation', role: 'MEMBER', status: 'PENDING' }, 202);
   else {
     const g = await group(db, uid, gid, false);
-    ok(res, member(g, found(g.members.find((m) => m.id === ref)), uid), 201);
+    ok(res, member(g, found(g.members.find((m) => m.id === ref)), uid), 200);
   }
 });
 r.delete('/groups/:id/members/:memberId', async (req, res) => {

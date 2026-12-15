@@ -92,7 +92,7 @@ export async function verifyToken(token: string, resolver: JWTVerifyGetKey = key
 }
 
 const session = z.object({
-  session: z.object({ userId: z.string(), expiresAt: z.coerce.date() }),
+  session: z.object({ createdAt:z.coerce.date().optional(),userId: z.string(), expiresAt: z.coerce.date() }),
   user: z.object({
     id: z.string().min(1),
     name: z.string().optional(),
@@ -134,6 +134,7 @@ export async function identify(req: Request, res: Response) {
   if (!verified.emailVerified || !user.emailVerified) {
     throw new AppError('EMAIL_UNVERIFIED', 'Verified email required', 403);
   }
+  req.authenticatedAt = current.createdAt;
   relay(res, r);
   return {
     issuer: env.NEON_AUTH_ISSUER,
