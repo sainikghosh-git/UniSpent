@@ -117,7 +117,8 @@ router.get('/callback', async (req, res) => {
   );
   for (const name of challenges) res.clearCookie(name, { secure: true, httpOnly: true, sameSite: 'lax' });
   if (!r.ok || !relay(res, r)) throw denied();
-  res.redirect(303, '/api/v1/me');
+  const trusted = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).includes(env.APP_URL);
+  res.redirect(303, trusted ? env.APP_URL + '/auth/callback' : '/api/v1/me');
 });
 router.post('/logout', async (req, res) => {
   const { all } = z.strictObject({ all: z.boolean().default(false) }).parse(req.body ?? {});

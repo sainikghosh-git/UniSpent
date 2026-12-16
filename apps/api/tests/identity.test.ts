@@ -212,7 +212,7 @@ describe('JWT and managed auth protocol with synthetic Neon responses', () => {
     const callback = await req(path, undefined, 0, 'GET', {
       cookie: r.headers.get('set-cookie')!.split(';')[0]!,
     });
-    expect(callback.headers.get('location')).toBe('/api/v1/me');
+    expect(callback.headers.get('location')).toBe('http://localhost:3000/auth/callback');
   });
 });
 describe.skipIf(!liveDb)('real development PostgreSQL, synthetic managed identities', () => {
