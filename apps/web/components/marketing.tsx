@@ -1,8 +1,12 @@
 'use client';
+import { Depth } from './depth';
+import { DailyBalance } from './daily-balance';
+import { ProductStories, Tools, Phone } from './showcases';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDestination } from '@/lib/account';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useScroll, useReducedMotion, useTransform } from 'motion/react';
 import {
   Menu,
@@ -34,7 +38,26 @@ const nav = [
   ['About', 'about'],
   ['FAQ', 'faq'],
 ];
+const Visitor = createContext<string | null | undefined>(undefined);
+export function AccessCTA() {
+  const dest = useContext(Visitor);
+  if (dest === undefined)
+    return (
+      <span className="sessionCheck" role="status">
+        Checking session…
+      </span>
+    );
+  return (
+    <CTA to={dest || '/signup'}>
+      {dest === '/app' ? 'Open Dashboard' : dest ? 'Finish setup' : 'Get Started for Free'}
+    </CTA>
+  );
+}
 export function Website({ children }: { children: ReactNode }) {
+  const { checking, destination } = useDestination();
+  const dest = checking ? undefined : destination || null;
+  const secondary = dest === '/app' ? '/app/settings' : dest || '/login';
+  const secondaryText = dest === '/app' ? 'My profile' : dest ? 'Onboarding' : 'Sign In';
   const path = usePathname(),
     [open, set] = useState(false),
     { scrollYProgress } = useScroll();
@@ -46,92 +69,135 @@ export function Website({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', close);
   }, []);
   return (
-    <div className="website">
-      <header className="top">
-        <div className="wrap spread">
-          <Brand />
-          <nav className={open ? 'links show' : 'links'}>
-            {nav.map(([name, p]) => (
-              <Link
-                key={p}
-                aria-current={path === '/' + p ? 'page' : undefined}
-                href={'/' + p}
-                onClick={() => set(false)}
+    <Visitor.Provider value={dest}>
+      <div className="website">
+        <header className="top">
+          <div className="wrap spread">
+            <Brand />
+            <nav className={open ? 'links show' : 'links'}>
+              {nav.map(([name, p]) => (
+                <Link
+                  key={p}
+                  aria-current={path === '/' + p ? 'page' : undefined}
+                  href={'/' + p}
+                  onClick={() => set(false)}
+                >
+                  {name}
+                </Link>
+              ))}
+              {!checking && (
+                <Link className="mobile" href={secondary}>
+                  {secondaryText}
+                </Link>
+              )}
+              <Button
+                variant="ghost"
+                className="mobile"
+                onClick={() => theme(document.documentElement.classList.contains('dark') ? 'LIGHT' : 'DARK')}
               >
-                {name}
-              </Link>
-            ))}
-            <Link className="mobile" href="/login">
-              Log in
-            </Link>
-            <Button
-              variant="ghost"
-              className="mobile"
-              onClick={() => theme(document.documentElement.classList.contains('dark') ? 'LIGHT' : 'DARK')}
-            >
-              Change theme
-            </Button>
-          </nav>
-          <div className="row">
-            <Button
-              aria-label="Switch theme"
-              variant="ghost"
-              size="icon"
-              onClick={() => theme(document.documentElement.classList.contains('dark') ? 'LIGHT' : 'DARK')}
-            >
-              <Moon className="transparent" />
-              <Sun className="white" />
-            </Button>
-            <Link className="desktop" href="/login">
-              Log in
-            </Link>
-            <Button className="start" asChild>
-              <Link href="/signup">
-                Get started <ArrowUpRight />
-              </Link>
-            </Button>
-            <Button
-              className="mobile"
-              variant="ghost"
-              size="icon"
-              aria-label="Menu"
-              aria-expanded={open}
-              onClick={() => set(!open)}
-            >
-              {open ? <X /> : <Menu />}
-            </Button>
+                Change theme
+              </Button>
+            </nav>
+            <div className="row">
+              <Button
+                aria-label="Switch theme"
+                variant="ghost"
+                size="icon"
+                onClick={() => theme(document.documentElement.classList.contains('dark') ? 'LIGHT' : 'DARK')}
+              >
+                <Moon className="transparent" />
+                <Sun className="white" />
+              </Button>
+              {checking ? (
+                <span className="sessionCheck">Checking…</span>
+              ) : (
+                <>
+                  <Link className="desktop" href={secondary}>
+                    {secondaryText}
+                  </Link>
+                  <Button className="start" asChild>
+                    <Link href={dest || '/signup'}>
+                      {dest === '/app' ? 'Open Dashboard' : dest ? 'Finish setup' : 'Get Started for Free'}
+                      <ArrowUpRight />
+                    </Link>
+                  </Button>
+                </>
+              )}
+              <Button
+                className="mobile"
+                variant="ghost"
+                size="icon"
+                aria-label="Menu"
+                aria-expanded={open}
+                onClick={() => set(!open)}
+              >
+                {open ? <X /> : <Menu />}
+              </Button>
+            </div>
           </div>
-        </div>
-        <motion.div className="scroll" style={{ scaleX: scrollYProgress }} />
-      </header>
-      <main id="main" className="wrap">
-        {children}
-      </main>
-      <footer className="wrap">
-        <div>
-          <Brand />
-          <p>Student life. Smarter spending.</p>
-        </div>
-        {[
-          nav.slice(0, 3),
-          [...nav.slice(3), ['Contact', 'contact']],
-          [
-            ['Privacy', 'privacy'],
-            ['Terms', 'terms'],
-            ['Log in', 'login'],
-          ],
-        ].map((g, i) => (
-          <nav key={i}>
-            <b>{['Product', 'UniSpent', 'Account'][i]}</b>
-            {g.map(([n, p]) => (
-              <Link href={'/' + p} key={p}>
-                {n}
-              </Link>
-            ))}
-          </nav>
-        ))}
-      </footer>
-    </div>
+          <motion.div className="scroll" style={{ scaleX: scrollYProgress }} />
+        </header>
+        <main id="main" className="wrap">
+          {children}
+        </main>
+        <footer className="siteFooter">
+          <div className="wrap">
+            <div className="footGrid">
+              <div>
+                <Brand />
+                <p>One place for the money you spend, save and share through college.</p>
+              </div>
+              {Object.entries({
+                Product: [
+                  ['Features', '/features'],
+                  ['Smart Budget', '/#budget'],
+                  ['Smart Scan', '/#scan'],
+                  ['Split expenses', '/#split'],
+                  ['Interactive demo', '/demo'],
+                ],
+                Resources: [
+                  ['How it works', '/how-it-works'],
+                  ['FAQ', '/faq'],
+                  ['Contact', '/contact'],
+                  ...(dest === '/app' ? [['Help centre', '/app/help']] : []),
+                ],
+                UniSpent: [
+                  ['About', '/about'],
+                  ['Privacy policy', '/privacy'],
+                  ['Terms of service', '/terms'],
+                ],
+                Account: checking
+                  ? []
+                  : dest === '/app'
+                    ? [
+                        ['Open Dashboard', '/app'],
+                        ['My profile', '/app/settings'],
+                      ]
+                    : dest
+                      ? [['Finish setup', dest]]
+                      : [
+                          ['Create account', '/signup'],
+                          ['Sign In', '/login'],
+                        ],
+              }).map(([name, links]) => (
+                <nav key={name} aria-label={name}>
+                  <b>{name}</b>
+                  {links.map(([label, path]) => (
+                    <Link key={path} href={path}>
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              ))}
+            </div>
+            <div className="spread copyright">
+              <small>© {new Date().getFullYear()} UniSpent</small>
+              <a href="#main">Back to top ↑</a>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </Visitor.Provider>
   );
 }
 function Reveal({ children }: { children: ReactNode }) {
@@ -197,7 +263,7 @@ function Hero() {
         </h1>
         <p>Track everyday expenses, split bills with friends and know what’s safe to spend today.</p>
         <div className="row">
-          <CTA to="/signup">Get started free</CTA>
+          <AccessCTA />
           <CTA to="/demo" secondary>
             <Play /> Try the demo
           </CTA>
@@ -206,37 +272,39 @@ function Hero() {
           <ShieldCheck /> No bank connection required
         </small>
       </div>
-      <motion.div aria-label="Fictional example" className="orbit" style={{ y: reduced ? 0 : y }}>
-        <i />
-        <Image
-          src="/wallet.webp"
-          width={850}
-          height={850}
-          alt="Navy pocket wallet and floating rupee coins"
-          priority
-          sizes="(max-width:780px) 80vw, 460px"
-        />
-        <div className="float safe">
-          <div className="row">
+      <motion.div aria-label="Fictional example" style={{ y: reduced ? 0 : y }}>
+        <Depth className="heroDepth">
+          <i />
+          <Image
+            src="/wallet.webp"
+            width={850}
+            height={850}
+            alt="Navy pocket wallet and floating rupee coins"
+            priority
+            sizes="(max-width:780px) 80vw, 460px"
+          />
+          <div className="float safe">
+            <div className="row">
+              <span className="tile">
+                <Wallet />
+              </span>
+              Safe to spend
+            </div>
+            <b>
+              ₹320 <small>/ today</small>
+            </b>
+            <progress value="72" max="100" />
+          </div>
+          <div className="float food row">
             <span className="tile">
-              <Wallet />
+              <Utensils />
             </span>
-            Safe to spend
+            <div>
+              Canteen lunch<small>Food & drinks</small>
+            </div>
+            <strong>−₹85</strong>
           </div>
-          <b>
-            ₹320 <small>/ today</small>
-          </b>
-          <progress value="72" max="100" />
-        </div>
-        <div className="float food row">
-          <span className="tile">
-            <Utensils />
-          </span>
-          <div>
-            Canteen lunch<small>Food & drinks</small>
-          </div>
-          <strong>−₹85</strong>
-        </div>
+        </Depth>
       </motion.div>
     </section>
   );
@@ -262,13 +330,21 @@ function Campus() {
       'hostel',
       'Plan fixed costs before deciding what’s left for the week.',
     ],
+    [
+      'Irregular allowance',
+      'Your next payment has no fixed date.',
+      'campus',
+      'Choose a planning end date and use money already received. Leave expected income out of today’s limit.',
+    ],
   ];
   const [title, problem, photo, answer] = examples[index];
   return (
     <Reveal>
       <div className="campus">
         <div className="stack">
-          <span className="eyebrow">Life between allowances</span>
+          <span className="eyebrow">
+            Life between allowances <span aria-hidden="true">🎓</span>
+          </span>
           <h2>Where did it all go?</h2>
           <div className="row tabs">
             {examples.map(([s], i) => (
@@ -285,10 +361,10 @@ function Campus() {
           <h3>{problem}</h3>
           <p>{answer}</p>
         </div>
-        <div className="scene">
+        <Depth className="scene">
           <Image src={'/' + photo + '.webp'} key={photo} width={502} height={502} alt={title + ' life'} />
           <Image width={180} height={180} src="/pack.webp" alt="" />
-        </div>
+        </Depth>
       </div>
     </Reveal>
   );
@@ -322,13 +398,14 @@ export function Demo() {
       </div>
       <div className="columns">
         <div className="stack">
-          <div className="balance">
-            <div className="row">
-              <Wallet /> Safe to spend today
-            </div>
+          <DailyBalance>
             <h2>{inr(left > 0n ? left / 10n : 0n)}</h2>
             <p>{inr(left)} left · 10 days to allowance</p>
-          </div>
+            <details>
+              <summary>View wallet and commitments</summary>
+              <p>{inr(left + 180000n)} in wallets, less ₹1,000 due, ₹600 reserved and ₹200 owed.</p>
+            </details>
+          </DailyBalance>
           <div className="row tabs">
             {['Spending', 'Budget', 'Split'].map((s, i) => (
               <Button
@@ -457,7 +534,7 @@ export function Features() {
             </div>
           ))}
         </div>
-        <div className="photo">
+        <Depth className="photo">
           <Image
             key={photo}
             src={'/' + photo + '.webp'}
@@ -502,7 +579,7 @@ export function Features() {
             </b>
             {(idx === 0 || idx === 4) && <progress max="100" value={idx ? 50 : 72} />}
           </div>
-        </div>
+        </Depth>
       </div>
       <p className="sr-only">{copy}</p>
     </Reveal>
@@ -512,20 +589,25 @@ export function Steps() {
   return (
     <Reveal>
       <h2>From allowance to everyday.</h2>
-      <div className="three">
+      <div className="three walk">
         {[
           [
             '01',
+            'Create your account',
+            'Sign up with Google or verify your email to open your private workspace.',
+          ],
+          [
+            '02',
             'Set your cycle',
             'Day scholar, hosteller or PG resident? Choose your routine, add wallets and record money you actually have.',
           ],
           [
-            '02',
+            '03',
             'Log the little things',
             'Type a quick note, scan a receipt or enter an amount by hand. Check it before you save.',
           ],
           [
-            '03',
+            '04',
             'Plan tomorrow',
             'Review your daily limit, reserve money for a goal and settle shared bills outside the app.',
           ],
@@ -656,7 +738,7 @@ export function FAQ({ help = false }: { help?: boolean }) {
         <Image src={help ? '/support.webp' : '/desk.webp'} width={156} height={156} alt="" />
       </div>
       <div className="helpBody">
-        {help && (
+        {
           <nav aria-label="Help topics">
             {['', ...guides.map((g) => g[0])].map((x) => (
               <button
@@ -670,9 +752,13 @@ export function FAQ({ help = false }: { help?: boolean }) {
                 {x || 'All topics'}
               </button>
             ))}
-            <a href="#feedback">Report a problem ↓</a>
+            {help ? (
+              <a href="#feedback">Report a problem ↓</a>
+            ) : (
+              <Link href="/contact">Ask a question →</Link>
+            )}
           </nav>
-        )}
+        }
         <div className="answers">
           <h3>{term ? 'Search results' : topic || 'Popular questions'}</h3>
           {!results.length && (
@@ -688,7 +774,9 @@ export function FAQ({ help = false }: { help?: boolean }) {
                 aria-controls={'answer' + i}
                 onClick={() => open(active === q ? '' : q)}
               >
-                {name !== 'General' && <Image alt="" width={36} height={36} src={'/' + art + '.webp'} />}
+                {help && name !== 'General' && (
+                  <Image alt="" width={36} height={36} src={'/' + art + '.webp'} />
+                )}
                 {q}
                 <span aria-hidden="true">+</span>
               </button>
@@ -746,30 +834,30 @@ export function Home() {
   return (
     <Website>
       <Hero />
-      <div className="toolStrip">
-        {['tea', 'train', 'slice', 'books', 'camera', 'journal', 'cards', 'jar'].map((n) => (
-          <Image src={'/' + n + '.webp'} alt="" key={n} height={54} width={54} />
-        ))}
-      </div>
+      <Tools />
       <Story />
       <Campus />
-      <Features />
+      <ProductStories />
       <Steps />
       <Reveal>
         <div className="columns">
-          <div className="balance promo">
+          <div className="balance promo installStory">
             <Smartphone />
             <h2>Keep it on your home screen.</h2>
             <p>
-              Install from your mobile browser where supported. Connect to check balances or add an expense.
+              Use the bottom bar for quick entry, budgets and Smart Scan. Install from a supported browser.
+              Account activity needs a connection.
             </p>
             <InstallApp />
-            <Image src="/phone.webp" className="pack" alt="Phone illustration" width={502} height={502} />
+            <Phone />
           </div>
           <div className="card promo">
             <ShieldCheck />
             <h2>Your numbers, your call.</h2>
-            <p>Hide amounts around friends. Choose whether to keep receipts. No automatic bank access.</p>
+            <p>
+              Sign in to access your records. Mask balances, choose whether to keep private receipts and
+              export your data. No automatic bank access.
+            </p>
             <CTA to="/privacy" secondary>
               Read about privacy
             </CTA>
@@ -781,7 +869,7 @@ export function Home() {
       <div className="final">
         <Image className="mx-auto mb-6" width={112} height={112} alt="" src="/clock.webp" />
         <h2>Make the next cycle count.</h2>
-        <CTA to="/signup">Get started free</CTA>
+        <AccessCTA />
       </div>
     </Website>
   );

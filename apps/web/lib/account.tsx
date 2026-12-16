@@ -6,13 +6,48 @@ import { inr, label, query, today } from './utils';
 import { Form, Issue, Loading, type Option } from '@/components/ui';
 import { theme } from '@/components/providers';
 const Account = createContext<Profile | null>(null);
+// Public navigation needs only the verified destination. No profile or credential is persisted.
+export function useDestination(enabled = true) {
+  const q = useQuery({
+    queryKey: ['session-destination'],
+    enabled,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: (query) =>
+      !(query.state.error instanceof Fault && query.state.error.status === 429),
+    queryFn: async () => {
+      try {
+        const { data } = await request<Profile>('/me');
+        return data.onboardingComplete ? '/app' : '/onboarding';
+      } catch (error) {
+        if (error instanceof Fault && error.status === 401) return null;
+        throw error;
+      }
+    },
+  });
+  const { refetch } = q;
+  useEffect(() => {
+    if (!enabled) return;
+    const restore = (e: StorageEvent) => {
+      if (e.key === 'session-change') void refetch();
+    };
+    window.addEventListener('storage', restore);
+    return () => window.removeEventListener('storage', restore);
+  }, [enabled, refetch]);
+  return {
+    destination: q.error ? null : q.data,
+    checking: enabled && !q.isFetchedAfterMount,
+    error: q.error,
+    refetch,
+  };
+}
 export function Guard({ children, setup = false }: { children: ReactNode; setup?: boolean }) {
   const cache = useQueryClient();
   useEffect(() => {
     function sessionChanged(e: StorageEvent) {
       if (e.key === 'session-change') {
         cache.clear();
-        location.replace('/session-expired');
+        location.reload();
       }
     }
     window.addEventListener('storage', sessionChanged);
@@ -20,7 +55,8 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
   }, [cache]);
   const q = useQuery({
     queryKey: ['me'],
-    queryFn: ({ signal }) => request<Profile>('/me', 'GET', undefined, undefined, signal),
+    // Keep one live check in flight across Strict Mode's immediate remount.
+    queryFn: () => request<Profile>('/me'),
     staleTime: 0,
     refetchOnWindowFocus: (query) =>
       !(query.state.error instanceof Fault && query.state.error.status === 429),
@@ -34,7 +70,7 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
       location.replace('/session-expired');
       return;
     }
-    if (!user) return;
+    if (!q.isFetchedAfterMount || !user) return;
     if (first.current && first.current !== user.id) {
       cache.clear();
       location.reload();
@@ -43,14 +79,19 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
     first.current = user.id;
     theme(user.theme);
     if (user.onboardingComplete === setup) location.replace(setup ? '/app' : '/onboarding');
-  }, [q.error, user, setup, cache]);
+  }, [q.error, q.isFetchedAfterMount, user, setup, cache]);
   if (q.error)
     return (
       <main className="narrow">
         <Issue error={q.error} retry={() => void q.refetch()} />
       </main>
     );
-  if (!user || user.onboardingComplete === setup || (first.current && first.current !== user.id))
+  if (
+    !q.isFetchedAfterMount ||
+    !user ||
+    user.onboardingComplete === setup ||
+    (first.current && first.current !== user.id)
+  )
     return (
       <main className="narrow">
         <Loading />
@@ -149,6 +190,7 @@ export function useOptions() {
   return {
     wallets: choices(w.data?.data),
     balances: w.data?.data,
+    categoryRows: c.data?.data,
     categories: (kind?: string, blank = 'No category') =>
       choices(
         c.data?.data.filter((x) => !kind || x.kind === kind),
@@ -183,6 +225,7 @@ export function List<T>({ path, children }: { path: string; children: (rows: T[]
         <Loading />
       )}
       <div className="row">
+        {(cursor || next) && <small aria-live="polite">Page {cursors.length + 1}</small>}
         {cursor && (
           <button className="btn outlineBtn" onClick={() => set(cursors.slice(0, -1))}>
             Previous

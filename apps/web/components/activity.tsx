@@ -1,10 +1,11 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, Plus, ListFilter } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { z } from 'zod';
 import { useMoney, useDay, useWrite, useOptions, useAccount, Action, Read, List } from '@/lib/account';
-import { label, query, rupees } from '@/lib/utils';
+import { label, query, rupees, shift } from '@/lib/utils';
 import { request } from '@/lib/api';
 import { Button, CTA, Form, Sheet, Empty, Issue, Loading, Check, Field, type Values } from './ui';
 import { WalletFields } from './setup';
@@ -709,7 +710,51 @@ function Detail({ t }: { t: Tx }) {
     </div>
   );
 }
+function DayPicker({ day, pick }: { day: string; pick: (day: string) => void }) {
+  const [month, show] = useState(day.slice(0, 7) + '-01');
+  const date = new Date(month),
+    count = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  return (
+    <div className="datePicker">
+      <div className="spread">
+        <Button
+          variant="ghost"
+          aria-label="Previous month"
+          onClick={() => show(shift(month, -1).slice(0, 7) + '-01')}
+        >
+          ←
+        </Button>
+        <strong>
+          {date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+        </strong>
+        <Button variant="ghost" aria-label="Next month" onClick={() => show(shift(month, count))}>
+          →
+        </Button>
+      </div>
+      <div className="monthDays">
+        {[...'SMTWTFS'].map((x, i) => (
+          <small key={i}>{x}</small>
+        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const d = shift(month, i);
+          return (
+            <button
+              key={d}
+              style={i ? undefined : { gridColumnStart: date.getUTCDay() + 1 }}
+              aria-label={d}
+              aria-pressed={d === day}
+              onClick={() => pick(d)}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 export function Transactions() {
+  const today = useDay();
   const [saved, notify] = useState(false);
   useEffect(() => {
     if (sessionStorage.getItem('recorded')) {
@@ -728,36 +773,114 @@ export function Transactions() {
     for (const key of ['id', 'startDate', 'endExclusive', 'categoryId', 'walletId', 'kind'])
       if (q.get(key)) v[key] = q.get(key)!;
     if (!z.uuid().safeParse(v.id).success) delete v.id;
+    for (const key of ['startDate', 'endExclusive'])
+      if (!z.iso.date().safeParse(v[key]).success) delete v[key];
     set(v);
     load(true);
   }, []);
   if (!ready) return <Loading />;
   const { id, ...params } = filters,
-    path = '/transactions' + query(params);
+    path = '/transactions' + query(params),
+    end = params.endExclusive || shift(today, 1),
+    start = params.startDate || shift(end, -30);
+  const summary =
+    '/analytics/trends' +
+    query({ startDate: start, endExclusive: end, walletId: params.walletId, categoryId: params.categoryId });
+  const chooseDay = (d: string) => set({ ...params, startDate: d, endExclusive: shift(d, 1) });
   return (
     <>
       <div className="spread">
+        <div>
+          <h2>Money in and out</h2>
+          <p>Review your records or add a new entry.</p>
+        </div>
         {saved && (
           <p role="status" className="success">
             Transaction saved
           </p>
         )}
-        <Sheet title="Add transaction" trigger="Add transaction" primary>
-          <Add />
-        </Sheet>
-        <CTA to="/app/reports" secondary>
-          Export
-        </CTA>
+        <div className="row">
+          <Sheet
+            title="Add transaction"
+            trigger={
+              <>
+                <Plus />
+                Add transaction
+              </>
+            }
+            primary
+          >
+            <Add />
+          </Sheet>
+          <CTA to="/app/reports" secondary>
+            Export
+          </CTA>
+        </div>
       </div>
+      {start < end && Date.parse(end) - Date.parse(start) <= 3660 * 86400000 && (
+        <Read<{ incomePaise: string; expensePaise: string; refundPaise: string }> path={summary}>
+          {(x) => (
+            <div className="activitySummary">
+              <div>
+                <small>Ledger overview</small>
+                <strong className="summaryPeriod">
+                  {start} – {shift(end, -1)}
+                </strong>
+                <small>Wallet and category filters apply. Other filters affect the list only.</small>
+              </div>
+              {[
+                ['Income', x.incomePaise],
+                ['Net expenses', x.expensePaise],
+                ['Refunds', x.refundPaise],
+              ].map(([name, value]) => (
+                <div key={name}>
+                  <small>{name}</small>
+                  <b>{m(value)}</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </Read>
+      )}
       {id && (
         <div className="card">
           <Read<Tx> path={'/transactions/' + id}>{(t) => <Detail t={t} />}</Read>
         </div>
       )}
-      <div className="card">
-        <Form submit="Apply filters" message="" run={(v) => set(v)}>
+      <details className="card filterPanel">
+        <summary>
+          Search &amp; filters{Object.keys(params).some((x) => x !== 'sort') ? ' · Applied' : ''}
+        </summary>
+        <Form
+          key={path}
+          submit={
+            <>
+              <ListFilter />
+              Apply filters
+            </>
+          }
+          message=""
+          run={(v, f) => {
+            if (v.startDate && v.endExclusive && v.startDate >= v.endExclusive)
+              throw Error('Choose an end date after the start.');
+            set(v);
+            f.closest('details')?.removeAttribute('open');
+          }}
+        >
+          <div className="spread">
+            <h3>Find a transaction</h3>
+            <Button type="reset" variant="ghost" onClick={() => set({})}>
+              Clear filters
+            </Button>
+          </div>
           <div className="filters">
-            <Field optional name="search" title="Search" />
+            <Field
+              optional
+              name="search"
+              title="Search"
+              placeholder="Merchant or description"
+              defaultValue={params.search}
+            />
             {['startDate', 'endExclusive'].map((x, i) => (
               <Field
                 key={x}
@@ -798,25 +921,37 @@ export function Transactions() {
               ]}
               defaultValue={params.kind}
             />
-            <Field optional title="Payment method" name="paymentMethod" options={[['', 'All'], ...methods]} />
+            <Field
+              optional
+              title="Payment method"
+              name="paymentMethod"
+              defaultValue={params.paymentMethod}
+              options={[['', 'All'], ...methods]}
+            />
             <Field
               title="Sort"
               name="sort"
+              defaultValue={params.sort}
               options={[
                 ['desc', 'Newest'],
                 ['asc', 'Oldest'],
               ]}
             />
           </div>
-          <Check name="includeReversed" value="true">
+          <Check defaultChecked={params.includeReversed === 'true'} name="includeReversed" value="true">
             Include reversals
           </Check>
         </Form>
-      </div>
+      </details>
       <div className="card">
-        <Button variant="outline" onClick={() => view(!calendar)}>
-          {calendar ? 'List' : 'Calendar by date'}
-        </Button>
+        <div className="spread">
+          <h3>Transaction history</h3>
+          <Button variant="outline" aria-expanded={calendar} onClick={() => view(!calendar)}>
+            <CalendarDays />
+            {calendar ? 'List' : 'Calendar by date'}
+          </Button>
+        </div>
+        {calendar && <DayPicker day={params.startDate || today} pick={chooseDay} />}
         <List<Tx> path={path} key={path}>
           {(xs) => {
             const rows = xs;
@@ -826,14 +961,28 @@ export function Transactions() {
                   {calendar && rows[i - 1]?.effectiveDate !== t.effectiveDate && (
                     <h3 className="mt-6">{t.effectiveDate}</h3>
                   )}
-                  <div className="spread line">
+                  <div className="line activityLine">
+                    <span className={'txIcon ' + t.kind}>
+                      {t.kind === 'INCOME' || t.kind === 'REFUND' ? (
+                        <ArrowDownLeft />
+                      ) : t.kind === 'TRANSFER' ? (
+                        <ArrowLeftRight />
+                      ) : (
+                        <ArrowUpRight />
+                      )}
+                    </span>
                     <div>
-                      {t.description || t.merchant || label(t.kind)}
+                      <strong>{t.description || t.merchant || label(t.kind)}</strong>
                       <small>
-                        {t.effectiveDate} · {t.kind} · {t.paymentMethod} · {t.status}
+                        {t.effectiveDate} · {label(t.kind)} · {label(t.paymentMethod)}
+                        {t.status === 'POSTED' ? '' : ' · ' + label(t.status)}
+                      </small>
+                      <small>
+                        {o.balances?.find((x) => x.id === t.walletId)?.name || 'Wallet'} ·{' '}
+                        {o.categoryRows?.find((x) => x.id === t.categoryId)?.label || 'Uncategorized'}
                       </small>
                     </div>
-                    <div className="row">
+                    <div className="txAmount">
                       <b>{m(t.amountPaise)}</b>
                       <Sheet title="Transaction details" trigger="Details">
                         <Read<Tx> path={'/transactions/' + t.id}>{(x) => <Detail t={x} />}</Read>
@@ -843,7 +992,9 @@ export function Transactions() {
                 </div>
               ))
             ) : (
-              <Empty>No matching transactions on this page.</Empty>
+              <Empty>
+                No records here yet. Adjust your filters or <Link href="/app/add">add a transaction</Link>.
+              </Empty>
             );
           }}
         </List>

@@ -27,10 +27,15 @@ export function relay(res: Response, response: globalThis.Response, names = [ses
   for (const line of response.headers.getSetCookie()) {
     const pair = line.split(';')[0]!;
     if (!names.some((n) => pair.startsWith(n + '=')) || pair.endsWith('=')) continue;
-    const ttl = Number(/Max-Age=(\d+)/i.exec(line)?.[1] ?? 0);
+    // Preserve provider persistence without turning a browser-session cookie into a persistent one.
+    const max = /;\s*Max-Age=(-?\d+)(?:;|$)/i.exec(line);
+    const expires = /;\s*Expires=([^;]+)/i.exec(line);
+    const seconds = max ? Number(max[1]) : expires ? Math.floor((Date.parse(expires[1]!) - Date.now()) / 1000) : NaN;
+    if (seconds <= 0) continue;
+    const ttl = Number.isFinite(seconds) ? Math.min(seconds, 604800) : 0;
     res.append(
       'Set-Cookie',
-      pair + '; Path=/; Secure; HttpOnly; SameSite=Lax' + (ttl ? '; Max-Age=' + Math.min(ttl, 604800) : ''),
+      pair + '; Path=/; Secure; HttpOnly; SameSite=Lax' + (ttl ? '; Max-Age=' + ttl : ''),
     );
     found = true;
   }

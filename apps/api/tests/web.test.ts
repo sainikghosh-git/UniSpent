@@ -257,7 +257,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       await go('/app/transactions');
       await page
         .locator('.line')
-        .filter({ hasText: 'Canteen' })
+        .filter({ has: page.getByText('Canteen', { exact: true }) })
         .getByRole('button', { name: 'Details', exact: true })
         .click();
       await page.getByText('Record a refund').click();

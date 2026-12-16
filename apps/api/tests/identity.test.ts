@@ -193,6 +193,27 @@ describe('JWT and managed auth protocol with synthetic Neon responses', () => {
     expect(JSON.stringify(r.body)).not.toContain('never-return');
     expect(r.body.requestId).toBeTruthy();
   });
+  it('relays provider persistence bounded to one week, preserving ephemeral sessions', async () => {
+    const { relay } = await import('../src/modules/identity/provider');
+    for (const [attrs, expected] of [
+      ['Expires=' + new Date(Date.now() + 9 * 86400000).toUTCString(), 604800],
+      ['Max-Age=90', 90],
+      ['Secure', null],
+      ['Max-Age=0', 0],
+    ] as const) {
+      const append = vi.fn();
+      const result = relay(
+        { append } as unknown as import('express').Response,
+        new Response(null, { headers: { 'Set-Cookie': sid + '=fixture; ' + attrs } }),
+      );
+      expect(result).toBe(expected !== 0);
+      if (!result) continue;
+      const value = append.mock.calls[0]![1];
+      expect(value).toContain('Path=/; Secure; HttpOnly; SameSite=Lax');
+      if (expected) expect(value).toContain('Max-Age=' + expected);
+      else expect(value).not.toContain('Max-Age');
+    }
+  });
   it('register, login, bad credentials and HTTP-only cookie', async () => {
     const input = { email: emails[0], password: 'never-return' };
     expect((await req('/auth/register', { ...input, name: 'Test' })).status).toBe(202);

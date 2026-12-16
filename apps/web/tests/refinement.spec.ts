@@ -3,6 +3,15 @@ import { test, expect } from '@playwright/test';
 test('one auth submission, server cooldown across refresh and no guessed delay', async ({ page }) => {
   let hits = 0;
   await page.route('http://localhost:4000/**', async (route) => {
+    if (route.request().url().endsWith('/me'))
+      return route.fulfill({
+        status: 401,
+        json: { success: false },
+        headers: {
+          'access-control-allow-origin': new URL(page.url()).origin,
+          'access-control-allow-credentials': 'true',
+        },
+      });
     hits++;
     await route.fulfill({
       status: 429,

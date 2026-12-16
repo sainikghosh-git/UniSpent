@@ -1,8 +1,10 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { useDestination } from '@/lib/account';
 import { useForm } from 'react-hook-form';
 import { usePathname } from 'next/navigation';
 import { z } from 'zod';
+import { Depth } from './depth';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
@@ -25,6 +27,11 @@ export default function Auth() {
     verify = page === 'verify-email',
     reset = page === 'reset-password',
     callback = page === 'auth/callback';
+  const entry = login || signup;
+  const session = useDestination(entry);
+  useEffect(() => {
+    if (entry && !session.checking && session.destination) location.replace(session.destination);
+  }, [entry, session.checking, session.destination]);
   const [show, see] = useState(false),
     [error, fail] = useState<unknown>(),
     [note, say] = useState(''),
@@ -106,11 +113,29 @@ export default function Auth() {
       set(false);
     }
   }
+  if (entry && (session.checking || session.destination || session.error))
+    return (
+      <main id="main" className="narrow stack">
+        <Brand />
+        {session.error ? (
+          <Issue error={session.error} retry={() => void session.refetch()} />
+        ) : (
+          <h1 role="status">Checking your session…</h1>
+        )}
+      </main>
+    );
   return (
     <main className="auth" id="main">
       <div className="stack">
         <Brand />
         <h1>{names[page]}</h1>
+        {entry && (
+          <p>
+            {signup
+              ? 'Create a free account with your email or Google.'
+              : 'Sign in to continue to your student dashboard.'}
+          </p>
+        )}
         {note && <p role="status">{note}</p>}
         <Issue error={error} />
         {callback || page === 'session-expired' ? (
@@ -142,7 +167,11 @@ export default function Auth() {
                 code. Check spam if needed.
               </p>
             )}
-            <form method="post" onSubmit={handleSubmit((v) => send(signup ? 'register' : page, v))}>
+            <form
+              aria-busy={busy}
+              method="post"
+              onSubmit={handleSubmit((v) => send(signup ? 'register' : page, v))}
+            >
               {signup && (
                 <label>
                   Display name
@@ -231,16 +260,29 @@ export default function Auth() {
           </>
         )}
       </div>
-      <aside>
-        <Image src="/campus.webp" fill alt="Students together on campus" sizes="50vw" />
+      <aside className="authStory">
         <div>
           <ShieldCheck />
-          <h2>
-            Less guesswork.
-            <br />
-            More campus life.
-          </h2>
+          <h2>{signup ? 'Small expenses. Smarter habits.' : 'Your money. Your peace of mind.'}</h2>
+          <p>
+            {signup
+              ? 'Plan your allowance, set money aside for a goal and split the next group dinner.'
+              : 'Check what’s safe to spend and see where your allowance went, from the first metro ride to the last chai.'}
+          </p>
         </div>
+        <Depth>
+          <Image
+            unoptimized
+            src={signup ? '/begin.webp' : '/return.webp'}
+            width={1280}
+            height={853}
+            alt={
+              signup
+                ? 'A savings bank on college books beside headphones'
+                : 'Campus backpack with a travel card and metro map'
+            }
+          />
+        </Depth>
       </aside>
     </main>
   );

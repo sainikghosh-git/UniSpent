@@ -1,4 +1,4 @@
-import { Website, FAQ, Steps, Features, Contact, Demo } from '@/components/marketing';
+import { Website, AccessCTA, FAQ, Steps, Features, Contact, Demo } from '@/components/marketing';
 import { CTA } from '@/components/ui';
 import { notFound } from 'next/navigation';
 const pages = {
@@ -57,7 +57,7 @@ export default async function Page({ params }: { params: Promise<{ info: string 
         <h1>{info === 'faq' ? 'FAQ' : info.replaceAll('-', ' ')}</h1>
         {pages[info as keyof typeof pages]}
         <div className="row">
-          <CTA to="/signup">Get started</CTA>
+          <AccessCTA/>
           <CTA to={info === 'contact' ? '/' : '/contact'} secondary>
             {info === 'contact' ? 'Home' : 'Contact us'}
           </CTA>

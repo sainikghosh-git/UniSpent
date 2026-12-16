@@ -1,4 +1,5 @@
 'use client';
+import { DailyBalance } from './daily-balance';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -14,7 +15,7 @@ import {
   YAxis,
   CartesianGrid,
 } from 'recharts';
-import { Plus, Wallet, CalendarDays } from 'lucide-react';
+import { Plus, CalendarDays } from 'lucide-react';
 import { Read, useRead, useAccount, useDay, useMoney, useOptions, type Item } from '@/lib/account';
 import { inr, query, shift, label } from '@/lib/utils';
 import { Button, CTA, Field, Form, Empty, Issue } from './ui';
@@ -81,11 +82,7 @@ export type Overview = Stats & {
 export function SafeCard({ s }: { s: Safe }) {
   const m = useMoney();
   return (
-    <div className="balance">
-      <div className="row">
-        <Wallet />
-        Safe to spend today
-      </div>
+    <DailyBalance>
       {s.dailyPaise === null ? (
         <>
           <h2>{s.status === 'EXPIRED' ? 'Cycle ended' : 'Set up your allowance'}</h2>
@@ -109,7 +106,7 @@ export function SafeCard({ s }: { s: Safe }) {
           remaining days, rounded down to paise with a zero floor. Expected income is excluded.
         </p>
       </details>
-    </div>
+    </DailyBalance>
   );
 }
 type Row = { name: string; raw: string; to: string; cap?: string };
@@ -416,7 +413,15 @@ export default function Dashboard({ analytics = false }: { analytics?: boolean }
   return (
     <>
       <div className="spread">
-        <h2>{analytics ? 'Spending analytics' : 'Hi, ' + p.displayName}</h2>
+        <h2>
+          {analytics ? (
+            'Spending analytics'
+          ) : (
+            <>
+              Hi, {p.displayName || 'there'} <span aria-hidden="true">👋</span>
+            </>
+          )}
+        </h2>
         <CTA to="/app/add">
           <Plus />
           Add transaction

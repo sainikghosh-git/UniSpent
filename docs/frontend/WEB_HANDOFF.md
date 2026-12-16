@@ -69,3 +69,22 @@ Transaction payment method and notification read state now filter before paginat
 - On HTTP 429 inspect the status, X-RateLimit-Scope and Retry-After only. Never capture credentials or bodies. Reads and writes have independent pre-authentication IP buckets. The 180 reads/minute setting is a local engineering default, not a Neon quota. Auth retains its IP and database IP/account checks. Provider session checks remain live. The browser respects server deadlines across reloads in the same tab. Unknown waits have no countdown. Resend has a separate local 60-second guard after an accepted code request. No automatic submission on expiry.
 - Keep the server's direct-client IP behavior until staging verifies the exact proxy chain. Shared IPs and multiple processes need load testing. Never trust arbitrary forwarded IP headers. A local reproduction cannot identify the historical owner response without its headers.
 - Test the production web build on localhost:3088 with TEST_WEB_ALT_PORT=1 for the guarded web database test when port 3000 is already occupied. The flag affects the synthetic test server only. The normal development origin remains localhost:3000.
+
+## 16 December 2026 — owner acceptance
+
+Use [the local application](http://localhost:3000) and one API on localhost:4000. Keep the hostname consistent. The local development API was restarted with the cookie relay change. A guest GET /me returning 401 is expected. A valid session must resolve to the dashboard or incomplete onboarding. On sign-in failure report only the route, status and approximate time, never the query string, address, credentials, cookies or codes.
+
+### Manual checklist
+
+- [ ] Use a development-only address. Confirm Brevo delivery, resend, verification, verified sign-in and onboarding. Return home, open Dashboard, reload, visit /login and /signup, open another tab and reopen the browser within the provider's persistence window.
+- [ ] Sign out and test sign out everywhere. Confirm that protected views require authentication after revocation. Recover the password, test the old and new passwords and verify that prior sessions are invalidated. Complete Google consent and check that the same verified identity retains its existing profile.
+- [ ] On phones check the tab icon and installed icon, light/dark appearance, scrolling, keyboard and camera, interaction sounds and assistive technology. Test difficult redacted UPI screenshots against their known amounts before approving. Do not record failed or pending payments.
+- [ ] Before release approve legal terms, retention, deletion and restore procedures. Verify provider redirects, production cookie topology, proxy and rate limits, transactional jobs, mail, monitoring and recovery in staging. Keep external AI disabled until approved.
+
+### Changes for frontend maintainers
+
+The shared public destination query keeps only a route in memory. It checks GET /me with credentials. The private guard requires a fresh result on mount. Storage events request a fresh check and never prove identity. The API accepts provider Max-Age or Expires, retains the existing seven-day ceiling and leaves cookies without a lifetime session-only. Protected requests still require live provider verification. No browser storage contains a sign-in token added by this change.
+
+Transactions shows ledger totals for the displayed period, defaulting to 30 days, with wallet and category filters. The history itself starts unbounded and also supports search, payment method, type, sort and reversals. The date picker selects one day using an exclusive end. The list still uses server cursors and Details retains the edit, reversal and refund actions.
+
+The home route combines navigation, hero, product shortcuts, dashboard demo, student scenarios, wallet tracking, budgeting, affordability, scan review, editable entry, analytics, savings, bill splitting, recurring costs, setup walkthrough, phone preview, privacy, FAQ, closing CTA and footer. Examples are fictional and isolated. The scan examples simulate results. Smart Entry examples do not call an external model. The balance panel is shared with the actual dashboard. See [asset inventory](ASSETS.md).
