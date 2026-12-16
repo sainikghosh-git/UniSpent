@@ -309,7 +309,7 @@ export function Notifications() {
     <>
       <div className="spread">
         <Field
-          title="Show on page"
+          title="Show notifications"
           options={['ALL', 'UNREAD', 'READ']}
           value={filter}
           onChange={(e) => set(e.target.value)}
@@ -319,9 +319,9 @@ export function Notifications() {
           Preferences
         </CTA>
       </div>
-      <List<Notice> path="/notifications">
+      <List<Notice> key={filter} path={'/notifications?state=' + filter}>
         {(xs) => {
-          const rows = xs.filter((x) => filter === 'ALL' || !!x.readAt === (filter === 'READ'));
+          const rows = xs;
           return rows.length ? (
             rows.map((x) => (
               <div key={x.id} className="card spread">
@@ -358,18 +358,8 @@ export function Notifications() {
 export function Help() {
   return (
     <>
-      <div className="card stack">
-        <h3>Getting started</h3>
-        <p>
-          Set a cycle in Smart budgets. Add real opening balances in My wallets, then record purchases in Add
-          transaction. Use a single bank wallet for linked UPI purchases.
-        </p>
-        <CTA to="/how-it-works" secondary>
-          Read the guide
-        </CTA>
-      </div>
-      <FAQ />
-      <div className="card stack">
+      <FAQ help />
+      <div className="card stack" id="feedback">
         <h2>Feedback & support</h2>
         <Contact privatePage />
       </div>

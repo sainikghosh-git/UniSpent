@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useRef, type ReactNode } from 'react';
+import { Fault } from '@/lib/api';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { ArrowRight, LoaderCircle, X } from 'lucide-react';
 import { Button } from './button';
 import { label, paise } from '@/lib/utils';
@@ -50,18 +51,51 @@ export function Loading() {
   );
 }
 export function Issue({ error, retry }: { error: unknown; retry?: () => void }) {
-  return error ? (
-    <div className="issue" role="alert">
-      {error instanceof Error ? error.message : 'Please retry.'}{' '}
+  const fault = error instanceof Fault ? error : null;
+  const funds = fault?.code?.startsWith('INSUFFICIENT_FUNDS');
+  const ref = useRef<HTMLDialogElement>(null),
+    box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!error) return;
+    if (funds) ref.current?.showModal();
+    else box.current?.focus();
+  }, [error, funds]);
+  if (!error) return null;
+  const text =
+    error instanceof Error && ['Error', 'Fault'].includes(error.name)
+      ? error.message
+      : 'We couldn’t complete this step. Check your entries and try again.';
+  if (funds)
+    return (
+      <dialog ref={ref} aria-label="Not enough available balance">
+        <h2>Not enough available balance</h2>
+        <p className="my-4">{text}</p>
+        <Button type="button" onClick={() => ref.current?.close()}>
+          Review wallet and amount
+        </Button>
+      </dialog>
+    );
+  return (
+    <div className="issue" tabIndex={-1} ref={box} role="alert">
+      <strong>
+        {fault?.status === 0
+          ? 'Connection interrupted'
+          : fault?.status === 401
+            ? 'Sign-in required'
+            : fault?.status === 429
+              ? 'Please wait a moment'
+              : 'Something needs your attention'}
+      </strong>
+      {text}
       {retry && (
-        <Button type="button" variant="ghost" onClick={retry}>
+        <Button type="button" variant="outline" onClick={retry}>
           Retry
         </Button>
       )}
     </div>
-  ) : null;
+  );
 }
-export function Empty({ children, art = 'wallet' }: { children: ReactNode; art?: string }) {
+export function Empty({ children, art = 'journal' }: { children: ReactNode; art?: string }) {
   return (
     <div className="empty">
       <Image src={'/' + art + '.webp'} alt="" width={82} height={82} />
@@ -82,46 +116,59 @@ export function Field({
   optional?: boolean;
   money?: boolean;
 }) {
+  const [term, find] = useState('');
   return (
-    <label>
-      {title}
-      {money ? ' (₹)' : ''}
-      {options ? (
-        <select
-          name={props.name}
-          defaultValue={props.defaultValue}
-          value={props.value}
-          required={!optional}
-          disabled={props.disabled}
-          onChange={props.onChange as unknown as React.ChangeEventHandler<HTMLSelectElement>}
-        >
-          {options.map((x) =>
-            typeof x === 'string' ? (
-              <option key={x} value={x}>
-                {label(x)}
-              </option>
-            ) : (
-              <option key={x[0]} value={x[0]}>
-                {x[1]}
-              </option>
-            ),
-          )}
-        </select>
-      ) : (
+    <div className="field">
+      {options && options.length > 20 && (
         <input
-          required={!optional}
-          {...(money
-            ? {
-                inputMode: 'decimal',
-                pattern: '[0-9]{1,13}([.][0-9]{1,2})?',
-                placeholder: '0.00',
-                'data-money': 'yes',
-              }
-            : {})}
-          {...props}
+          type="search"
+          aria-label={'Search ' + title}
+          placeholder={'Search ' + title.toLowerCase()}
+          value={term}
+          onChange={(e) => find(e.target.value)}
         />
       )}
-    </label>
+      <label>
+        {title}
+        {money ? ' (₹)' : ''}
+        {options ? (
+          <select
+            name={props.name}
+            defaultValue={props.defaultValue}
+            value={props.value}
+            required={!optional}
+            disabled={props.disabled}
+            onChange={props.onChange as unknown as React.ChangeEventHandler<HTMLSelectElement>}
+          >
+            {options.map((x) => {
+              const [value, title] = typeof x === 'string' ? [x, label(x)] : x;
+              return (
+                <option
+                  key={value}
+                  value={value}
+                  hidden={!title.toLowerCase().includes(term.trim().toLowerCase())}
+                >
+                  {title}
+                </option>
+              );
+            })}
+          </select>
+        ) : (
+          <input
+            required={!optional}
+            {...(money
+              ? {
+                  inputMode: 'decimal',
+                  pattern: '[0-9]{1,13}([.][0-9]{1,2})?',
+                  placeholder: '0.00',
+                  'data-money': 'yes',
+                }
+              : {})}
+            {...props}
+          />
+        )}
+      </label>
+    </div>
   );
 }
 export function Check({ children, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {

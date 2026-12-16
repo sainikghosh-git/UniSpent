@@ -533,38 +533,169 @@ export function Steps() {
     </Reveal>
   );
 }
-export function FAQ() {
+const guides = [
+  [
+    'Getting started',
+    'college',
+    'How do I start tracking?',
+    'Add a wallet with the money you have today. Enter your first purchase and check your dashboard.',
+    'wallets',
+  ],
+  [
+    'Wallets & transactions',
+    'cards',
+    'Should I add UPI as a wallet?',
+    'Use the bank wallet that funded the payment. Choose UPI as the payment method to avoid counting the same balance twice.',
+    'add',
+  ],
+  [
+    'Smart budgets',
+    'graph',
+    'Why is my daily amount missing?',
+    'Set an active allowance cycle. Safe to spend subtracts commitments, savings and payables before dividing the remaining balance across the days left.',
+    'budgets',
+  ],
+  [
+    'Savings goals',
+    'jar',
+    'How do I get reserved money back?',
+    'Open the goal, select Release and choose the wallet used for the reservation. This changes your spending plan without moving cash.',
+    'savings',
+  ],
+  [
+    'Smart Scan & entry',
+    'camera',
+    'What if a scan reads the wrong amount?',
+    'Compare the original payment with the draft. Correct the rupees and paise before confirming. Never record pending or failed payments. Use manual entry if text is unclear.',
+    'add?mode=scan',
+  ],
+  [
+    'Shared expenses',
+    'slice',
+    'How do repayments work?',
+    'Accept your share, pay outside UniSpent and record the repayment. The recipient must confirm receipt.',
+    'splits',
+  ],
+  [
+    'Account security',
+    'mail',
+    'Where is my verification code?',
+    'Check spam and the inbox you registered with. Request a fresh code after the countdown and use only the latest one.',
+    'settings',
+  ],
+  [
+    'Privacy & data',
+    'lock',
+    'How do I hide balances?',
+    'Use the eye control in the header. Edits and downloads may still reveal amounts. Manage original receipt storage under Settings.',
+    'settings',
+  ],
+  [
+    'Mobile & PWA',
+    'phone',
+    'How can I install UniSpent?',
+    'In Safari choose Share and Add to Home Screen. In Chrome use Install app when available. Connect before saving changes.',
+    'help',
+  ],
+];
+export function FAQ({ help = false }: { help?: boolean }) {
+  const [term, search] = useState(''),
+    [topic, set] = useState(''),
+    [active, open] = useState('');
+  const basics = [
+    ['Is UniSpent free?', 'Yes. No subscription or payment information is required.'],
+    [
+      'Do I link a bank account?',
+      'No. Enter balances manually. UPI is a label for how you paid. UniSpent cannot move money.',
+    ],
+    [
+      'What happens to my receipt?',
+      'Text extraction runs on your device. Reviewed text goes to our server for parsing. Saving an original requires opt-in.',
+    ],
+    [
+      'Can I use AI?',
+      'Smart Entry can draft supported notes locally on the server. External AI processing is unavailable pending provider approval. Always check each row.',
+    ],
+    [
+      'Can I install it?',
+      'Use Install or Add to Home Screen in a supported browser. You need a connection for account data and changes.',
+    ],
+    [
+      'How do I leave?',
+      'Sign in again, then request deletion from Settings. Access is blocked pending review. Retention rules are under review.',
+    ],
+  ].map(([q, a]) => ['General', 'support', q, a, '']);
+  const results = [...guides, ...basics].filter(
+    ([name, , q, a]) =>
+      (!topic || name === topic) && [name, q, a].join(' ').toLowerCase().includes(term.toLowerCase()),
+  );
   return (
-    <div className="faq">
-      <h2>Questions, answered.</h2>
-      {[
-        ['Is UniSpent free?', 'Yes. No subscription or payment information is required.'],
-        [
-          'Do I link a bank account?',
-          'No. Enter balances manually. UPI is a label for how you paid. UniSpent cannot move money.',
-        ],
-        [
-          'What happens to my receipt?',
-          'Text extraction runs on your device. Reviewed text goes to our server for parsing. Saving an original requires opt-in.',
-        ],
-        [
-          'Can I use AI?',
-          'Smart Entry can draft supported notes locally on the server. External AI processing is unavailable pending provider approval. Always check each row.',
-        ],
-        [
-          'Can I install it?',
-          'Use Install or Add to Home Screen in a supported browser. You need a connection for account data and changes.',
-        ],
-        [
-          'How do I leave?',
-          'Sign in again, then request deletion from Settings. Access is blocked pending review. Retention rules are under review.',
-        ],
-      ].map(([q, a]) => (
-        <details key={q}>
-          <summary>{q}</summary>
-          <p>{a}</p>
-        </details>
-      ))}
+    <div className="helpDesk">
+      <div className="helpLead">
+        <div>
+          <h2>{help ? 'How can we help?' : 'Questions, answered.'}</h2>
+          <p>Find a guide or search by topic.</p>
+          <input
+            type="search"
+            aria-label="Search help"
+            placeholder="Try wallet, scan or allowance"
+            value={term}
+            onChange={(e) => {
+              set('');
+              search(e.target.value);
+            }}
+          />
+        </div>
+        <Image src={help ? '/support.webp' : '/desk.webp'} width={156} height={156} alt="" />
+      </div>
+      <div className="helpBody">
+        {help && (
+          <nav aria-label="Help topics">
+            {['', ...guides.map((g) => g[0])].map((x) => (
+              <button
+                key={x}
+                aria-pressed={topic === x}
+                onClick={() => {
+                  set(x);
+                  search('');
+                }}
+              >
+                {x || 'All topics'}
+              </button>
+            ))}
+            <a href="#feedback">Report a problem ↓</a>
+          </nav>
+        )}
+        <div className="answers">
+          <h3>{term ? 'Search results' : topic || 'Popular questions'}</h3>
+          {!results.length && (
+            <p>
+              No matches. Try another keyword or{' '}
+              <Link href={help ? '#feedback' : '/contact'}>send a question</Link>.
+            </p>
+          )}
+          {results.map(([name, art, q, a, path], i) => (
+            <div key={q} className="answer">
+              <button
+                aria-expanded={active === q}
+                aria-controls={'answer' + i}
+                onClick={() => open(active === q ? '' : q)}
+              >
+                {name !== 'General' && <Image alt="" width={36} height={36} src={'/' + art + '.webp'} />}
+                {q}
+                <span aria-hidden="true">+</span>
+              </button>
+              <div id={'answer' + i} inert={active !== q}>
+                <div>
+                  <p>
+                    {a} {help && path && path !== 'help' && <Link href={'/app/' + path}>Open {name} →</Link>}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -590,6 +721,11 @@ export function Home() {
   return (
     <Website>
       <Hero />
+      <div className="toolStrip">
+        {['tea', 'train', 'slice', 'books', 'camera', 'journal', 'cards', 'jar'].map((n) => (
+          <Image src={'/' + n + '.webp'} alt="" key={n} height={54} width={54} />
+        ))}
+      </div>
       <Demo />
       <Campus />
       <Features />
@@ -603,7 +739,7 @@ export function Home() {
               Install from your mobile browser where supported. Connect to check balances or add an expense.
             </p>
             <InstallApp />
-            <Image src="/mobile.webp" alt="Student checking his phone on campus" width={502} height={502} />
+            <Image src="/phone.webp" className="pack" alt="Phone illustration" width={502} height={502} />
           </div>
           <div className="card promo">
             <ShieldCheck />
@@ -612,12 +748,13 @@ export function Home() {
             <CTA to="/privacy" secondary>
               Read about privacy
             </CTA>
-            <Image className="pack" src="/goal.webp" alt="" width={240} height={240} />
+            <Image className="pack" src="/lock.webp" alt="" width={240} height={240} />
           </div>
         </div>
       </Reveal>
       <FAQ />
       <div className="final">
+        <Image className="mx-auto mb-6" width={112} height={112} alt="" src="/clock.webp" />
         <h2>Make the next cycle count.</h2>
         <CTA to="/signup">Get started free</CTA>
       </div>

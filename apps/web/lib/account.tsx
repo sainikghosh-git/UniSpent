@@ -62,11 +62,29 @@ export function useAccount() {
   if (!p) throw Error('Session required');
   return p;
 }
-export function useRead<T>(path: string) {
+export function useRead<T>(path: string, all = false) {
   const p = useAccount();
   return useQuery({
-    queryKey: [p.id, path],
-    queryFn: ({ signal }) => request<T>(path, 'GET', undefined, undefined, signal),
+    queryKey: [p.id, path, all],
+    queryFn: async ({ signal }) => {
+      const first = await request<T>(path, 'GET', undefined, undefined, signal);
+      let cursor = first.pagination?.nextCursor;
+      const seen = new Set<string>();
+      while (all && cursor && Array.isArray(first.data)) {
+        if (seen.has(cursor)) throw Error('Could not load the remaining options. Please retry.');
+        seen.add(cursor);
+        const page = await request<unknown[]>(
+          path + (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(cursor),
+          'GET',
+          undefined,
+          undefined,
+          signal,
+        );
+        first.data.push(...page.data);
+        cursor = page.pagination?.nextCursor;
+      }
+      return first;
+    },
     enabled: Boolean(path),
   });
 }
@@ -110,6 +128,7 @@ export type Item = {
   id: string;
   label: string;
   kind: string;
+  balancePaise?: string;
   name: string;
   status: string;
   archived?: boolean;
@@ -124,10 +143,11 @@ export function choices(rows?: Item[], blank?: string): Option[] {
   ];
 }
 export function useOptions() {
-  const w = useRead<Item[]>('/wallets?limit=100'),
-    c = useRead<Item[]>('/categories?limit=100');
+  const w = useRead<Item[]>('/wallets?limit=100', true),
+    c = useRead<Item[]>('/categories?limit=100', true);
   return {
     wallets: choices(w.data?.data),
+    balances: w.data?.data,
     categories: (kind?: string, blank = 'No category') =>
       choices(
         c.data?.data.filter((x) => !kind || x.kind === kind),
@@ -138,7 +158,7 @@ export function useOptions() {
   };
 }
 export function Read<T>({ path, children }: { path: string; children: (data: T) => ReactNode }) {
-  const q = useRead<T>(path);
+  const q = useRead<T>(path, path.includes('/members?'));
   return q.error ? (
     <Issue error={q.error} retry={() => void q.refetch()} />
   ) : q.data ? (

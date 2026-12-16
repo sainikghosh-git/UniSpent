@@ -210,3 +210,31 @@ it('blocks ambiguous UPI failures in both languages and masks identifiers', asyn
     expect(parseOne('UPI ' + status + ' ₹20', '2026-12-01', true).sourceStatus).toBe('BLOCKED');
   expect(minimize('test@example.invalid UTR 1234567890')).not.toMatch(/@|123456/);
 });
+
+describe('synthetic scan layouts', () => {
+  const examples: [string, string | null][] = [
+    ['Google Pay\nPaid to Fictional Cafe\n₹80\nUPI transaction ID 987654321000\nBalance ₹400', '8000'],
+    ['PhonePe\nPayment successful\n₹1,250\nCashback ₹20', '125000'],
+    ['Paytm\nRs. 500\nRewards 250\nFee ₹1', '50000'],
+    ['BHIM\nAmount transferred INR 1,250.50\nBank account ending 8192', '125050'],
+    ['Paid\n500\nUTR 999999888888', '50000'],
+    ['Amount ₹80\nAvailable balance ₹200', '8000'],
+    ['UPI ref 1234567890', null],
+    ['Paid from account 4567', null],
+    ['Cashback\n₹100', null],
+    ['₹50\n₹60', null],
+    ['INR 1,25.00', null],
+    ['₹1 250', null],
+    ['₹50.123', null],
+    ['Fee ₹80', null],
+    ['Paid to Coffee House ₹80', '8000'],
+    ['Taxi INR 120', '12000'],
+    ['Paid to 9876543210', null],
+    ['Sent at 12:45', null],
+    ['₹80 pending', null],
+    ['Payment failed ₹60', null],
+    ['Balance ₹500\nAmount paid 12.50', '1250'],
+    ['Cashback received ₹3\nPaid ₹45', '4500'],
+  ];
+  it.each(examples)('reads %s', (text, n) => expect(parseOne(text, '2026-12-16', true).amountPaise).toBe(n));
+});

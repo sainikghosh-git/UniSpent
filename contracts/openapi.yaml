@@ -1009,6 +1009,7 @@ paths:
           $ref: '#/components/responses/Error503'
       parameters:
       - {name: sort, in: query, schema: {type: string, enum: [asc, desc]}}
+      - {name: paymentMethod, in: query, schema: {type: string, enum: [CASH, UPI, CARD, BANK_TRANSFER, OTHER]}}
       - {name: includeReversed, in: query, schema: {type: boolean}}
       - name: cursor
         in: query
@@ -6049,6 +6050,7 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - {name: state, in: query, schema: {type: string, enum: [ALL, READ, UNREAD]}}
       - name: cursor
         in: query
         schema:

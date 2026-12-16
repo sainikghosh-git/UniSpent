@@ -33,10 +33,45 @@ export function minimize(text: string) {
     .replace(/\b(?:utr|ref(?:erence)?|account|txn|transaction id)\b[^\n]*/gi, '[private]')
     .slice(0, 2000);
 }
+// Preserve line boundaries. A missing currency glyph is only safe after an explicit amount label.
+function scanAmount(text: string) {
+  const exclude =
+    /balance|cash\s*back|reward|points|\bfees?\b|\bcharges?\b|discount|saving|subtotal|sub total|change due|\btax\b|\bending\b|account|a\/c|phone number|mobile number|reference|ref\s*(?:no|id|#)|surcharge|commission|voucher|bonus|coins|संदर्भ|\butr\b|(?:txn|transaction|upi)\s*(?:id|no|ref)|बैलेंस/i;
+  const paid =
+    /(?:\b(?:amount paid|total paid|paid amount|payment amount|amount sent|amount transferred|grand total|net payable|total|amount|paid|sent|received|transferred)\b|कुल)\s*[:=-]?\s*$/i;
+  const values: string[] = [];
+  let previous = '';
+  for (const raw of text.split(/\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const skip = exclude.test(line);
+    if (!skip && !(exclude.test(previous) && !/\d/.test(previous) && !/[a-z]{4}/i.test(line))) {
+      for (const m of line.matchAll(/(?<![\w.,:+/-])(?:(₹|INR|Rs\.?)\s*)?(\d[\d,.]*)(?![\w:/%-])/gi)) {
+        const before = line.slice(0, m.index).trim();
+        if (!m[1] && !paid.test(before) && !(before === '' && paid.test(previous))) continue;
+        if (
+          (/(?:\d[,.]?\s+)$/.test(line.slice(0, m.index)) && !m[1]) ||
+          /^\s+\d/.test(line.slice(m.index + m[0].length))
+        )
+          return null;
+        if (
+          !m[1] &&
+          /^\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(line.slice(m.index))
+        )
+          return null;
+        const n = paise(m[2]!);
+        if (!n || m[2]!.split('.')[0]!.replaceAll(',', '').length > 7) return null;
+        values.push(n);
+      }
+    }
+    previous = line;
+  }
+  return values.length === 1 ? values[0]! : null;
+}
 export function parseOne(raw: string, today: string, scan = false) {
   const text = raw.normalize('NFKC').replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406));
   const denied =
-    /fail|pending|revers|declin|cancel|processing|unsuccess|unpaid|not (?:paid|successful|completed)|refund|असफल|लंबित|वापस|विफल|रद्द|प्रक्रियाधीन/i.test(
+    /on hold|awaiting|in progress|not sent|unsuccess|fail|pending|revers|declin|cancel|processing|unsuccess|unpaid|not (?:paid|successful|completed)|refund|असफल|लंबित|वापस|विफल|रद्द|प्रक्रियाधीन/i.test(
       text,
     );
   const sourceStatus = denied ? 'BLOCKED' : /success|paid|completed|सफल/i.test(text) ? 'SUCCESS' : 'UNKNOWN';
@@ -70,15 +105,23 @@ export function parseOne(raw: string, today: string, scan = false) {
   const values = [
     ...cleaned.matchAll(/(?<![\w.+-])(?:₹\s*|inr\s*|rs\.?\s*)?(\d[\d,]*(?:\.\d+)?)(?![\w.])/gi),
   ].map((m) => paise(m[1]!));
-  const amountPaise = !denied && values.length === 1 ? (values[0] ?? null) : null;
+  const amountPaise = denied
+    ? null
+    : scan
+      ? scanAmount(text)
+      : values.length === 1
+        ? (values[0] ?? null)
+        : null;
   const kind = denied
     ? null
-    : /received|credited|income|मिले|मिला|प्राप्त/i.test(text)
+    : /received|credited|income|मिले|मिला|प्राप्त/i.test(
+          scan ? lines.filter((l) => !/reward|cash\s*back/i.test(l)).join(' ') : text,
+        )
       ? ('INCOME' as const)
       : /spent|paid|kharch|खर्च|debit|bill|total|₹|कुल/i.test(text) || amountPaise
         ? ('EXPENSE' as const)
         : null;
-  const paymentMethod = /upi|gpay|phonepe|paytm/i.test(text)
+  const paymentMethod = /upi|gpay|google pay|bhim|phonepe|paytm/i.test(text)
     ? ('UPI' as const)
     : /\bcash\b|नकद/i.test(text)
       ? ('CASH' as const)
@@ -88,7 +131,7 @@ export function parseOne(raw: string, today: string, scan = false) {
   const categorySuggestion = rules.find(([r]) => r.test(text))?.[1] ?? null;
   const merchant =
     minimize(
-      text.match(/(?:paid to|merchant| at |दुकान)\s*[:\-]?\s*([^\n₹]{2,100})/i)?.[1] ??
+      text.match(/(?:paid to|sent to|merchant| at |दुकान)\s*[:\-]?\s*([^\n₹]{2,100})/i)?.[1] ??
         (scan ? (lines[0] ?? '') : ''),
     )
       .trim()

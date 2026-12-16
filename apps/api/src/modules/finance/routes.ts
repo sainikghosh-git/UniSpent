@@ -172,6 +172,7 @@ export const filters = z.strictObject({
   kind: z
     .enum(['INCOME', 'EXPENSE', 'TRANSFER', 'REFUND', 'ADJUSTMENT', 'SHARED_EXPENSE', 'SETTLEMENT'])
     .optional(),
+  paymentMethod: input.shape.paymentMethod.optional(),
   search: note.optional(),
   sort: z.enum(['asc', 'desc']).default('desc'),
   cursor: id.optional(),
@@ -184,6 +185,7 @@ export function transactionWhere(ownerId: string, q: z.infer<typeof filters>) {
   return {
     ownerId,
     type: q.kind,
+    method: q.paymentMethod,
     categoryId: q.categoryId,
     status: q.includeReversed === 'true' ? undefined : ('ACTIVE' as const),
     effectiveDate: {

@@ -426,7 +426,7 @@ export function Recurring() {
     m = useMoney(),
     d = useDay(),
     p = useAccount(),
-    rules = useRead<Rule[]>('/recurring?limit=100');
+    rules = useRead<Rule[]>('/recurring?limit=100',true);
   function editor(r?: Rule) {
     return (
       <Sheet title="Recurring rule" primary={!r} trigger={r ? 'Edit' : 'Add recurring'}>

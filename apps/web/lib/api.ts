@@ -24,6 +24,7 @@ export class Fault extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -70,13 +71,24 @@ export async function request<T>(
       429: 'Too many requests. Please wait a minute before trying again.',
       503: 'This service is temporarily unavailable.',
     };
-    const code = String(json?.error?.code);
+    const code = typeof json?.error?.code === 'string' ? json.error.code : '';
+    const hints: Record<string, string> = {
+      INSUFFICIENT_FUNDS:
+        'The selected wallet cannot cover this amount. Choose another wallet or reduce the amount.',
+      INSUFFICIENT_FUNDS_FOR_RESERVATION:
+        'Choose a smaller reserve or a wallet with enough unreserved funds.',
+      POSSIBLE_DUPLICATE: 'A similar entry exists. Check your history before allowing a duplicate.',
+      DUPLICATE_RECEIPT: 'This receipt has already been recorded. Review your transactions.',
+      NONZERO_BALANCE: 'Transfer the remaining balance before archiving this wallet.',
+      PAYMENT_NOT_CONFIRMED: 'Check the payment status. Failed or pending payments cannot be recorded.',
+      REAUTHENTICATE: 'Sign out and sign back in before requesting deletion.',
+    };
     throw new Fault(
       res.status,
-      (messages[res.status] || 'Something went wrong. Please retry.') +
-        ([400, 409, 422].includes(res.status) && /^[A-Z_]{3,60}$/.test(code)
-          ? ' ' + code.toLowerCase().replaceAll('_', ' ') + '.'
-          : ''),
+      (Object.hasOwn(hints, code) ? hints[code] : undefined) ||
+        messages[res.status] ||
+        'We couldn’t confirm this request. Check activity before retrying.',
+      code,
     );
   }
   return z

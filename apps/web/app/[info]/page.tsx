@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ info: string 
   if (!Object.hasOwn(pages, info)) notFound();
   return (
     <Website>
-      <article className={['features', 'how-it-works', 'demo'].includes(info) ? 'wide' : 'narrow'}>
+      <article className={['features', 'how-it-works', 'demo','faq'].includes(info) ? 'wide' : 'narrow'}>
         <h1>{info === 'faq' ? 'FAQ' : info.replaceAll('-', ' ')}</h1>
         {pages[info as keyof typeof pages]}
         <div className="row">

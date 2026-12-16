@@ -7,6 +7,7 @@ import { useMoney, useDay, useWrite, useOptions, useAccount, Action, Read, List 
 import { label, query, rupees } from '@/lib/utils';
 import { request } from '@/lib/api';
 import { Button, CTA, Form, Sheet, Empty, Issue, Loading, Check, Field, type Values } from './ui';
+import { WalletFields } from './setup';
 import type { extract } from '@/lib/reader';
 type Tx = {
   source?: string;
@@ -37,28 +38,70 @@ type Candidate = Partial<Tx> & {
 type Draft = { draftId: string; expiresAt: string; candidates: Candidate[] };
 export const methods = ['UPI', 'CASH', 'CARD', 'BANK_TRANSFER', 'OTHER'];
 const mime = 'image/png,image/jpeg,image/webp,application/pdf';
-function Entry({ t, prefix = '', suggestion }: { t?: Partial<Tx>; prefix?: string; suggestion?: string }) {
+function Entry({
+  t,
+  prefix = '',
+  suggestion,
+  manual,
+}: {
+  manual?: boolean;
+  t?: Partial<Tx>;
+  prefix?: string;
+  suggestion?: string;
+}) {
   const o = useOptions(),
     d = useDay(),
     [kind, set] = useState(t?.kind || 'EXPENSE'),
-    cats = o.categories(kind);
+    cats = o.categories(kind),
+    m = useMoney(),
+    [wallet, choose] = useState(t?.walletId);
+  const selected = o.balances?.find((x) => x.id === (wallet || o.wallets[0]?.[0]));
   return (
     <div className="stack">
-      <div className="columns">
-        <Field
-          title="Type"
-          name={prefix + 'kind'}
-          value={kind}
-          options={['EXPENSE', 'INCOME']}
-          onChange={(e) => set(e.target.value)}
-        />
+      <div className="entryFields columns">
+        {manual ? (
+          <input type="hidden" name="kind" value={kind} />
+        ) : (
+          <Field
+            title="Type"
+            name={prefix + 'kind'}
+            value={kind}
+            options={['EXPENSE', 'INCOME']}
+            onChange={(e) => set(e.target.value)}
+          />
+        )}
         <Field
           title="Amount"
           name={prefix + 'amountPaise'}
           money
           defaultValue={t?.amountPaise ? rupees(t.amountPaise) : ''}
         />
-        <Field title="Wallet" name={prefix + 'walletId'} options={o.wallets} defaultValue={t?.walletId} />
+        {manual && (
+          <div className="quick">
+            {[20, 50, 100, 200].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={(e) => {
+                  const input = e.currentTarget.form?.elements.namedItem('amountPaise');
+                  if (input instanceof HTMLInputElement) {
+                    input.value = String(n);
+                    input.focus();
+                  }
+                }}
+              >
+                ₹{n}
+              </button>
+            ))}
+          </div>
+        )}
+        <Field
+          title="Wallet"
+          name={prefix + 'walletId'}
+          options={o.wallets}
+          defaultValue={t?.walletId}
+          onChange={(e) => choose(e.target.value)}
+        />
         <Field
           title="Payment method"
           name={prefix + 'paymentMethod'}
@@ -81,6 +124,11 @@ function Entry({ t, prefix = '', suggestion }: { t?: Partial<Tx>; prefix?: strin
           defaultValue={t?.effectiveDate || d}
         />
       </div>
+      {selected && (
+        <p className="available">
+          {selected.name} · Wallet balance {m(selected.balancePaise)}
+        </p>
+      )}
       {kind === 'INCOME' && (
         <Check name={prefix + 'isAllowance'} defaultChecked={t?.isAllowance}>
           Allowance received
@@ -181,7 +229,7 @@ function Smart({ scan }: { scan: boolean }) {
         />
         {scan ? (
           <>
-            <Image src="/scan.webp" alt="" height={86} width={86} />
+            <Image src="/camera.webp" alt="" height={86} width={86} />
             <p>
               Images use English OCR on this device. PDFs need selectable text. Check and edit the extracted
               text before sending it for review. Remove private identifiers.
@@ -270,7 +318,7 @@ function Smart({ scan }: { scan: boolean }) {
             row.transaction.receiptId = saved.current.get(f);
           }
           await w('/input-drafts/' + draft.draftId + '/confirm', { rows });
-          location.assign('/app/transactions');
+          savedEntry();
         }}
       >
         {draft.candidates.map((c, i) => (
@@ -293,6 +341,20 @@ function Smart({ scan }: { scan: boolean }) {
                 </Check>
                 {picked.includes(c.candidateId) && (
                   <>
+                    {scan && (
+                      <div className="reviewAlert" role="alert">
+                        <strong>
+                          {!c.amountPaise || files.find((f) => f.clientFileId === c.clientFileId)?.uncertain
+                            ? 'Amount uncertain · check the original'
+                            : 'Check the payment details'}
+                        </strong>
+                        <p>
+                          Compare the amount with the original. Ignore account numbers, fees, rewards and
+                          balances.
+                        </p>
+                        <Check required>I verified the amount, date and payment status</Check>
+                      </div>
+                    )}
                     <small>
                       {c.needsReview.join(' · ')} {c.categorySuggestion}
                     </small>
@@ -323,7 +385,70 @@ function Smart({ scan }: { scan: boolean }) {
     </div>
   );
 }
+function FirstWallet() {
+  const w = useWrite(),
+    ref = useRef<HTMLDialogElement>(null),
+    [create, set] = useState(false);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <>
+      <Button onClick={() => ref.current?.showModal()}>Set up a wallet</Button>
+      <dialog ref={ref} aria-label="First wallet" className="stackWallet">
+        <Image src="/cards.webp" width={104} height={104} alt="" />
+        <h2>Let’s set up your first wallet</h2>
+        <p>
+          You need a wallet before recording a transaction. Start with cash, a bank balance or a digital
+          wallet.
+        </p>
+        {create ? (
+          <Form
+            submit="Create and continue"
+            run={(v) => w('/wallets', { ...v, includeInBudget: !!v.includeInBudget })}
+          >
+            <WalletFields />
+          </Form>
+        ) : (
+          <Button onClick={() => set(true)}>Create my first wallet</Button>
+        )}
+        <Button variant="ghost" onClick={() => ref.current?.close()}>
+          Maybe later
+        </Button>
+      </dialog>
+    </>
+  );
+}
+function Movement() {
+  const o = useOptions(),
+    w = useWrite(),
+    d = useDay();
+  return o.wallets.length < 2 ? (
+    <CTA to="/app/wallets">Add a second wallet to transfer</CTA>
+  ) : (
+    <Form
+      submit="Record transfer"
+      run={async (v) => {
+        if (v.fromWalletId === v.toWalletId) throw Error('Choose two different wallets.');
+        await w('/transfers', v);
+        savedEntry();
+      }}
+    >
+      <p>Record money already moved between your wallets.</p>
+      <Field money title="Amount" name="amountPaise" />
+      <Field name="fromWalletId" title="From" options={o.wallets} />
+      <Field name="toWalletId" title="To" options={o.wallets} defaultValue={o.wallets[1]?.[0]} />
+      <Field title="Date" name="effectiveDate" type="date" max={d} defaultValue={d} />
+    </Form>
+  );
+}
+function savedEntry() {
+  sessionStorage.setItem('recorded', 'yes');
+  location.assign('/app/transactions');
+}
 export function Add() {
+  const [mode, choose] = useState('EXPENSE'),
+    uploaded = useRef(new WeakMap<File, string>());
   const [tab, set] = useState(0),
     [fav, pick] = useState<Tx>(),
     o = useOptions(),
@@ -336,11 +461,11 @@ export function Add() {
   }, []);
   if (o.error) return <Issue error={o.error} />;
   if (o.loading) return <Loading />;
-  if (!o.wallets.length) return <CTA to="/app/wallets">Create a wallet first</CTA>;
+  if (!o.wallets.length) return <FirstWallet />;
   return (
-    <div className="stack card">
+    <div className="stack card composer">
       <div className="row tabs">
-        {['Manual', 'Smart Entry', 'Smart Scan'].map((s, i) => (
+        {['Manual entry', 'Smart Entry', 'Smart Scan'].map((s, i) => (
           <Button key={s} variant={i === tab ? 'primary' : 'ghost'} onClick={() => set(i)}>
             {s}
           </Button>
@@ -350,41 +475,107 @@ export function Add() {
         <Smart key={tab} scan={tab === 2} />
       ) : (
         <>
-          <details>
-            <summary>Use a favourite</summary>
-            <List<{ id: string; label: string; transaction: Tx }> path="/favorites">
-              {(xs) =>
-                xs.length ? (
-                  xs.map((x) => (
-                    <div key={x.id} className="spread">
-                      <Button
-                        variant="outline"
-                        onClick={() => pick({ ...x.transaction, id: x.id, effectiveDate: day })}
-                      >
-                        {x.label}
-                      </Button>
-                      <Action path={'/favorites/' + x.id} method="DELETE" confirm="Remove this favourite?">
-                        Remove
-                      </Action>
-                    </div>
-                  ))
-                ) : (
-                  <p>Save a favourite from transaction details.</p>
-                )
-              }
-            </List>
-          </details>
-          <Form
-            key={fav?.id}
-            submit="Save transaction"
-            message=""
-            run={async (v) => {
-              await w('/transactions', transaction(v));
-              location.assign('/app/transactions');
-            }}
-          >
-            <Entry t={fav} />
-          </Form>
+          <div className="kinds">
+            {['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND'].map((k, i) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={mode === k}
+                onClick={() => {
+                  pick(undefined);
+                  choose(k);
+                }}
+              >
+                <Image
+                  src={'/' + ['tea', 'jar', 'cards', 'journal'][i] + '.webp'}
+                  width={40}
+                  height={40}
+                  alt=""
+                />
+                {label(k)}
+              </button>
+            ))}
+          </div>
+          {mode === 'TRANSFER' ? (
+            <Movement />
+          ) : mode === 'REFUND' ? (
+            <div className="stack">
+              <p>
+                Choose the original expense, open Details and select Record a refund. This keeps the refund
+                linked to your purchase.
+              </p>
+              <CTA to="/app/transactions?kind=EXPENSE">Choose original expense</CTA>
+            </div>
+          ) : (
+            <>
+              <details>
+                <summary>Use a favourite</summary>
+                <List<{ id: string; label: string; transaction: Tx }> path="/favorites">
+                  {(xs) =>
+                    xs.length ? (
+                      xs.map((x) => (
+                        <div key={x.id} className="spread">
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              choose(x.transaction.kind);
+                              pick({ ...x.transaction, id: x.id, effectiveDate: day });
+                            }}
+                          >
+                            {x.label}
+                          </Button>
+                          <Action
+                            path={'/favorites/' + x.id}
+                            method="DELETE"
+                            confirm="Remove this favourite?"
+                          >
+                            Remove
+                          </Action>
+                        </div>
+                      ))
+                    ) : (
+                      <p>Save a favourite from transaction details.</p>
+                    )
+                  }
+                </List>
+              </details>
+              <Form
+                key={fav?.id}
+                submit="Save transaction"
+                message=""
+                run={async (v, f) => {
+                  const body = transaction(v);
+                  const file = f.querySelector<HTMLInputElement>('input[type=file]')?.files?.[0];
+                  if (file && !uploaded.current.has(file)) {
+                    if (file.size > 10485760) throw Error('Choose a receipt under 10 MB.');
+                    const data = new FormData();
+                    data.set('file', file, 'receipt');
+                    data.set('storeOriginal', 'true');
+                    uploaded.current.set(
+                      file,
+                      (await w<{ id: string }>('/receipts', data, 'POST', false)).id,
+                    );
+                  }
+                  await w('/transactions', {
+                    ...body,
+                    receiptId: file ? uploaded.current.get(file) : undefined,
+                  });
+                  savedEntry();
+                }}
+              >
+                <Entry key={mode} t={fav || { kind: mode }} manual />
+                {p.retainReceipts && (
+                  <details>
+                    <summary>Attach a private receipt</summary>
+                    <label>
+                      Upload and retain this original when saving
+                      <input type="file" accept={mime} />
+                    </label>
+                  </details>
+                )}
+              </Form>
+            </>
+          )}
         </>
       )}
       <small>
@@ -519,6 +710,13 @@ function Detail({ t }: { t: Tx }) {
   );
 }
 export function Transactions() {
+  const [saved, notify] = useState(false);
+  useEffect(() => {
+    if (sessionStorage.getItem('recorded')) {
+      notify(true);
+      sessionStorage.removeItem('recorded');
+    }
+  }, []);
   const m = useMoney(),
     o = useOptions(),
     [filters, set] = useState<Values>({}),
@@ -534,11 +732,16 @@ export function Transactions() {
     load(true);
   }, []);
   if (!ready) return <Loading />;
-  const { id, method, ...params } = filters,
+  const { id, ...params } = filters,
     path = '/transactions' + query(params);
   return (
     <>
       <div className="spread">
+        {saved && (
+          <p role="status" className="success">
+            Transaction saved
+          </p>
+        )}
         <Sheet title="Add transaction" trigger="Add transaction" primary>
           <Add />
         </Sheet>
@@ -595,7 +798,7 @@ export function Transactions() {
               ]}
               defaultValue={params.kind}
             />
-            <Field optional title="Method on page" name="method" options={[['', 'All'], ...methods]} />
+            <Field optional title="Payment method" name="paymentMethod" options={[['', 'All'], ...methods]} />
             <Field
               title="Sort"
               name="sort"
@@ -616,7 +819,7 @@ export function Transactions() {
         </Button>
         <List<Tx> path={path} key={path}>
           {(xs) => {
-            const rows = xs.filter((x) => !method || x.paymentMethod === method);
+            const rows = xs;
             return rows.length ? (
               rows.map((t, i) => (
                 <div key={t.id}>

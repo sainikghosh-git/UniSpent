@@ -15,7 +15,7 @@ const names: Record<string, string> = {
   'reset-password': 'Set a new password',
   'verify-email': 'Check your inbox',
   'auth/callback': 'Checking your session',
-  'session-expired': 'Your session ended',
+  'session-expired': 'Your session has expired',
 };
 type Credentials = { email: string; password: string; name: string; otp: string };
 export default function Auth() {
@@ -103,7 +103,10 @@ export default function Auth() {
           callback && !error ? (
             <Loading />
           ) : (
-            <CTA to="/login">Sign in again</CTA>
+            <>
+              <p>Sign in again to protect your account and access your records.</p>
+              <CTA to="/login">Sign in again</CTA>
+            </>
           )
         ) : (
           <>

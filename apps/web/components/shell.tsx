@@ -157,6 +157,11 @@ function Frame({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main key={path} id="main" className="stack enter">
+          {path === '/app/add' && (
+            <Link href="/app/transactions" className="mini btn outlineBtn">
+              ← Back to activity
+            </Link>
+          )}
           <h1 className="mini">
             {menu.find(([s]) => s === path.split('/')[2])?.[1] ||
               (path === '/app' ? 'Dashboard' : 'Add transaction')}

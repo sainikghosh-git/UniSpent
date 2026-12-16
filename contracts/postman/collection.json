@@ -960,6 +960,7 @@
         {
           "name": "get_transactions",
           "request": {
+            "description": "Optional paymentMethod query filter CASH, UPI, CARD, BANK_TRANSFER or OTHER before pagination.",
             "method": "GET",
             "header": [
               {
@@ -1120,6 +1121,7 @@
         {
           "name": "get_notifications",
           "request": {
+            "description": "Optional state query filter ALL, READ or UNREAD before pagination.",
             "method": "GET",
             "header": [
               {

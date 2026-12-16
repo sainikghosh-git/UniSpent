@@ -48,8 +48,9 @@ function view(x: Notification) {
 }
 r.get('/notifications', async (req, res) => {
   const ownerId = req.user!.id;
+  const state = z.enum(['ALL', 'READ', 'UNREAD']).default('ALL').parse(req.query.state);
   const rows = await db.notification.findMany({
-    where: { ownerId },
+    where: { ownerId, readAt: state === 'READ' ? { not: null } : state === 'UNREAD' ? null : undefined },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
   });
   list(req, res, rows.map(view), { unreadCount: rows.filter((n) => !n.readAt).length });

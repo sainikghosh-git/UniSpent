@@ -54,7 +54,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
         .catch(() => {
           throw Error('Local fixture request failed');
         });
-      if (!res.ok())
+      if (!res.ok() && !(res.status() === 409 && (await res.json()).error?.code === 'INSUFFICIENT_FUNDS'))
         errors.push(
           req.method() +
             ' ' +
@@ -95,8 +95,21 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       console.info('setup passed');
       for (const kind of ['EXPENSE', 'INCOME']) {
         await go('/app/add');
-        await field('kind').selectOption(kind);
+        await button(kind === 'EXPENSE' ? 'Expense' : 'Income');
         await field('walletId').selectOption({ label: 'Cash' });
+        if (kind === 'EXPENSE') {
+          for (const width of [320, 360, 375, 390, 414, 430, 768, 1280]) {
+            await page.setViewportSize({ width, height: 850 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            if ([390, 1280].includes(width))
+              await page.screenshot({ path: 'tmp/entry' + width + '.png', fullPage: true });
+          }
+          await field('amountPaise').fill('5000');
+          await button('Save transaction');
+          await wait('Not enough available balance');
+          await page.screenshot({ path: 'tmp/funds.png' });
+          await button('Review wallet and amount');
+        }
         await field('amountPaise').fill(kind === 'EXPENSE' ? '12.34' : '2000');
         await field('description').fill(kind === 'EXPENSE' ? 'Canteen' : 'Allowance');
         if (kind === 'INCOME') await field('isAllowance').check();
@@ -104,6 +117,17 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
         await page.waitForURL('**/app/transactions');
         await wait(kind === 'EXPENSE' ? '₹12.34' : '₹2,000');
       }
+      const filtered = await page.evaluate(async () => {
+        const get = async (path: string) =>
+          (await (await fetch('http://localhost:4000/api/v1/' + path, { credentials: 'include' })).json())
+            .data;
+        return [
+          (await get('transactions?paymentMethod=CARD')).length,
+          (await get('transactions?paymentMethod=OTHER')).length,
+          (await get('notifications?state=READ')).length,
+        ];
+      });
+      expect(filtered).toEqual([0, 2, 0]);
       console.info('activity passed');
       await go('/app/budgets');
       await button('Set budget');
@@ -180,6 +204,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       ]) {
         await go(path);
         await wait(title);
+        if (path === '/app/help') await page.screenshot({ path: 'tmp/help.png', fullPage: true });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(
           true,
         );
@@ -228,6 +253,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       await wait('₹2.34');
       await go('/app/add');
       await button('Smart Scan');
+      await page.screenshot({ path: 'tmp/scan.png', fullPage: true });
       const bytes = await page.evaluate(() => {
         const c = document.createElement('canvas');
         c.width = 540;
@@ -249,6 +275,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       await wait('Review before saving');
       await page.locator('select[name$=walletId]').selectOption({ label: 'Cash' });
       await page.locator('input[name$=amountPaise]').fill('45');
+      await page.getByLabel('I verified the amount').check();
       await button('Confirm 1 entries');
       await page.waitForURL('**/app/transactions');
       await wait('₹45');

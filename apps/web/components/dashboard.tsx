@@ -88,7 +88,8 @@ export function SafeCard({ s }: { s: Safe }) {
       </div>
       {s.dailyPaise === null ? (
         <>
-          <h2>{s.status === 'EXPIRED' ? 'Cycle ended' : 'Set up your cycle'}</h2>
+          <h2>{s.status === 'EXPIRED' ? 'Cycle ended' : 'Set up your allowance'}</h2>
+          <p>Set your cycle dates to calculate a daily limit. You can still record expenses.</p>
           <Link href="/app/budgets">Plan your next allowance →</Link>
         </>
       ) : (
@@ -163,7 +164,16 @@ function Plot({
       {p.privacyMode ? (
         <p>Amounts hidden in privacy mode</p>
       ) : !rows.length ? (
-        <Empty>{caption || 'No records yet'}</Empty>
+        <Empty art="graph">
+          {caption || 'No records yet'}.{' '}
+          <Link
+            href={
+              kind === 'progress' ? (title.includes('Savings') ? '/app/savings' : '/app/budgets') : '/app/add'
+            }
+          >
+            Get started →
+          </Link>
+        </Empty>
       ) : (
         <>
           {caption && <small>{caption}</small>}
@@ -280,7 +290,7 @@ function Plot({
   );
 }
 function Charts({ d, filters }: { d: Overview; filters: Record<string, string> }) {
-  const cat = useRead<Item[]>('/categories?limit=100'),
+  const cat = useRead<Item[]>('/categories?limit=100', true),
     m = useMoney(),
     tx = (v = {}) => '/app/transactions' + query({ ...filters, ...v }),
     daily = d.daily.map((x) => ({
@@ -533,7 +543,11 @@ export default function Dashboard({ analytics = false }: { analytics?: boolean }
                       <b>{m(x.amountPaise)}</b>
                     </div>
                   ))}
-                  {!d.upcoming.length && <Empty>No commitments due soon.</Empty>}
+                  {!d.upcoming.length && (
+                    <Empty art="clock">
+                      No commitments due soon. <Link href="/app/recurring">Plan a bill</Link>
+                    </Empty>
+                  )}
                 </div>
               </div>
             )}
