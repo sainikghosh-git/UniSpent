@@ -22,6 +22,9 @@
 </p>
 
 <p align="center">
+  <a href="https://unispent-staging-git-staging-shoorveer.vercel.app">
+    <img src="https://img.shields.io/badge/▶_Live_Demo-unispent--staging--git--staging--shoorveer.vercel.app-10B981?style=for-the-badge" alt="Live Demo — UniSpent staging preview">
+  </a><br>
   <a href="https://unispent-staging-git-staging-shoorveer.vercel.app"><strong>Live Staging Preview →</strong></a><br>
   <sub>Private staging deployment under controlled testing — access authorization is required and public registration is currently restricted. Not a production release.</sub>
 </p>
