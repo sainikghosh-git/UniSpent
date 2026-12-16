@@ -1,168 +1,53 @@
-# UniSpent — Private Staging Deployment (Vercel + Render + Neon)
+# UniSpent private staging
 
-Exact configuration for an isolated staging environment. Nothing here is deployed by
-this document — follow the steps in order when you are ready.
+## Live deployment · 16 December 2026
 
-```
-Browser ──► Vercel (Next.js, apps/web) ──/api/v1/* proxy──► Render (Express, apps/api)
-                                                              │ Prisma (pooled)
-Browser ──► Vercel UI only (direct API blocked)               ▼
-                                                    Neon PostgreSQL (staging branch)
-```
+| Component | Target | Last verified result |
+|---|---|---|
+| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 74d5441, Node 26.x |
+| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit 74d5441, native Node 26.15.0, Singapore Free |
+| Neon | long-dawn-71234352 · br-odd-salad-bitx6m07 · neondb | Schema-only branch, no expiration, PostgreSQL 18.7, eight migrations current |
+| Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up disabled, automatic login after verification off, reset revocation on, localhost off |
+| Auth mail | Brevo custom SMTP | Saved on staging and read back from Neon with the verified UniSpent sender, smtp-relay.brevo.com and port 587 |
+| Storage | Private unispent-receipts bucket on staging | Separate read and write credentials, anonymous read denied, signed GET matched synthetic bytes |
 
-Why the proxy: session cookies are host-only `SameSite=Lax` (`__Secure-neon-auth.session_token`).
-They only work first-party, so the browser talks to the **Vercel origin** and the Next.js
-route handler at `apps/web/app/api/v1/[...path]/route.ts` forwards method, headers, cookies
-and streaming bodies to Render, preserving `Set-Cookie`. The proxy also injects the staging
-access key server-side, so direct browser/curl calls to the Render URL are rejected (403)
-while `/health` stays open for Render health checks.
+No master deployment. Preview deployment `dpl_JBuFx4wTUK5562PLEH78Y6Hc78EK` came from the GitHub staging ref pinned to its commit. The initial Vercel request with an explicit preview target returned a production classification. It was cancelled during build before publication. Subsequent deployment omitted the target and verified a null target, the Preview environment and only the staging branch alias. Vercel Authentication is enabled with standard protection. Never promote this preview or attach a public domain. The project only accepts builds with VERCEL_ENV=preview and VERCEL_GIT_COMMIT_REF=staging.
 
-Placeholders: `<VERCEL_DOMAIN>` = your Vercel staging domain (no scheme in some fields,
-scheme shown per-variable), `<RENDER_DOMAIN>` = e.g. `unispent-api-staging.onrender.com`.
+## Operating configuration
 
----
+- Use the stable Preview URL above for APP_URL, ALLOWED_ORIGINS and Neon Auth trusted origins. Render API_BASE_URL and the server-only Vercel API_PROXY_TARGET both use https://unispent-api-staging.onrender.com without a path. The Google callback into the app is the Preview origin plus /api/v1/auth/callback. The managed Google provider is shared for staging by owner choice. Never put the Google secret in the app.
+- The Next.js project uses apps/web with files outside the root enabled. Install with `cd ../.. && npm ci --ignore-scripts`. The build command in apps/web/vercel.json checks the branch and environment before npm run build. Preview-only NEXT_PUBLIC_API_BASE_URL=/api/v1, NEXT_PUBLIC_APP_NAME=UniSpent and NEXT_PUBLIC_APP_URL use public information only. The proxy injects STAGING_ACCESS_KEY server-side. Never use a public variable or share link for access. Restrict deployment rights to trusted maintainers because preview code can use server variables.
+- Render uses the repository root, manual deployments from staging, `npm ci --ignore-scripts && npm run db:generate && npm run build`, then `npm --workspace=@unispent/api run start`. Health path /health. NODE_ENV=staging. PORT is assigned by Render. Keep AI_ENABLED and PUSH_ENABLED false. Receipt uploads are limited to 4,000,000 bytes before multipart overhead, wishlist WebP to 256 KiB decoded. Keep the HMAC key stable. Rotate the shared staging key in both services together during a maintenance window.
+- The Neon Auth issuer and audience are the origin of https://ep-twilight-morning-bi3lrazb.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth. Keep the full path when appending /.well-known/jwks.json for NEON_AUTH_JWKS_URI. The database host is ep-twilight-morning-bi3lrazb-pooler.c-5.ap-southeast-1.aws.neon.tech with sslmode=verify-full and schema=unispent. The storage endpoint is https://br-odd-salad-bitx6m07.storage.c-5.ap-southeast-1.aws.neon.tech in ap-southeast-1. Never use a development credential or parent-branch key.
+- Render holds only the restricted unispent_api connection, storage key pairs and application secrets. Keep MIGRATION_DATABASE_URL and WORKER_DATABASE_URL out of the service. Use the separate direct neondb_owner connection only for migrations through a protected environment. The application notification mailer, external AI and scheduled worker remain off. Brevo Auth settings belong in Neon only.
 
-## 1. Neon — isolated staging database
+### Test access and auth mail
 
-1. Neon console → UniSpent project → **Branches → New branch**, name it `staging`.
-   (Runs on the same project; production/development branches are untouched.)
-2. **Roles → New role**: create role `unispent_api` (login enabled). This must exist
-   *before* migrations, because migration `20251215000001_api_grants` grants schema/table
-   rights to it. Do not put its password in this repo — Neon shows connection strings per role.
-3. Copy three connection strings for the staging branch:
-   - **Pooled, role `unispent_api`** → Render `DATABASE_URL` (host contains `-pooler`).
-   - **Direct (non-pooled), branch owner role** → `MIGRATION_DATABASE_URL` and `WORKER_DATABASE_URL`.
-4. Apply migrations **once**, from a terminal on your machine, with the staging direct URL:
+Use a Vercel-authorized browser at the stable Preview origin. The dedicated Brevo key belongs only in this branch’s Better Auth email provider. Monitor expiration and inactivity in Brevo. For rotation, replace it in Neon, verify delivery, then retire the old key with owner authorization. No SMTP password belongs in Render, Vercel or Git.
 
-   ```bash
-   MIGRATION_DATABASE_URL='<staging direct owner URL>' npm run db:deploy --workspace=@unispent/api
-   ```
+Keep email registration closed at both the application and provider. Two owner-approved synthetic aliases were provisioned without passwords and initially unverified. The Neon SMTP test returned success. A keyed POST to /api/v1/auth/resend for the first alias returned 202 ACCEPTED with no-store. Account testing paused at the owner's request. Inbox delivery and OTP completion remain unconfirmed.
 
-   `prisma migrate deploy` applies the 8 migrations in `apps/api/prisma/migrations/`
-   (init → api_grants → identity → finance → social → privacy → notifications → wishlist)
-   and creates the `unispent` schema grants for `unispent_api`. Check with:
+When the owner resumes, open [Verify email](https://unispent-staging-git-staging-shoorveer.vercel.app/verify-email), enter the first test alias and request a fresh code. Complete verification, then [request a password reset](https://unispent-staging-git-staging-shoorveer.vercel.app/forgot-password) to set a unique password. Enter codes only on the Preview. Repeat for the second identity before cross-account checks. The console displayed a general unrestricted signup notice despite the branch email setting. Verify the independent Google account creation policy and same-address linking under owner consent before widening access. A plus-address and the parent Google address are different identities for this test.
 
-   ```bash
-   MIGRATION_DATABASE_URL='<staging direct owner URL>' npx prisma migrate status --schema apps/api/prisma/schema.prisma
-   ```
+## Database operations
 
-   Never run `db:push` or `migrate dev` against staging, and never point these commands at
-   the development/production branch URLs.
-5. **Neon Auth (staging branch settings)**
-   - Trusted origins / callback origins: `https://<VERCEL_DOMAIN>` and `https://<RENDER_DOMAIN>`.
-   - Google OAuth: create a **separate** Google OAuth client for staging; add the redirect URI
-     shown in the Neon Auth console for the staging branch. (Configured in Neon, not in this repo.)
-   - Email: configure Brevo SMTP in the Neon Auth settings for the staging branch.
-   - Copy the staging branch's issuer/audience/JWKS values into Render (below).
+Use the staging direct endpoint without -pooler, verify-full, schema unispent and a trusted terminal. Verify the exact staging host before using migration credentials. Never source the development environment for staging. From the repository root run `npm run db:deploy --workspace=@unispent/api` and `cd apps/api && ../../node_modules/.bin/prisma migrate status` with the direct URL injected privately. Do not pass credentials on the command line.
 
-## 2. Render — Express API (`apps/api`)
+The original grant migration included the tracking table. Access to it and future automatic table grants were revoked on staging. Retain explicit grants only. The runtime has no admin membership, schema creation, role creation, database creation, RLS bypass or access to neon_auth. The Data API is off. Verified 65 foreign keys and zero unvalidated constraints. Application queries must scope ownership because the shared runtime role serves multiple users.
 
-Create a Web Service from this repo/branch, or apply `render.yaml` at the repo root.
-Exact settings:
+Historical incident on the empty staging branch only: migration 202612160001_finance ended with RESET search_path and Prisma P1014. All DDL had committed. Checked the exact checksum, new enum, column, dropped index, both final triggers and privilege revocations before resolving that specific migration as applied. Deployed the remaining four normally. Do not repeat the resolution on other databases. Diagnose any future interruption independently. A fresh installation should keep the tracking schema on the direct session’s default search path.
 
-| Setting | Value |
-|---|---|
-| Root Directory | *(repo root — leave empty)* |
-| Build Command | `npm ci --ignore-scripts && npm run db:generate && npm run build` |
-| Start Command | `npm --workspace=@unispent/api run start` |
-| Health Check Path | `/health` |
-| Node version | `NODE_VERSION=26.15.0` (also pinned by `engines` + `.nvmrc`) |
+## Hosted evidence and outstanding checks
 
-`start` is now plain `node dist/server.js` — configuration comes only from platform
-environment variables (no `.env.local` on Render). Local development still works via
-`npm run start:local --workspace=@unispent/api`.
+- Anonymous HTTPS requests to the branch alias, deployment URL and Preview /api/v1/me redirected to Vercel SSO. Signed-in Chrome opened the landing, login and recovery pages, manifest and proxied health response. Signed-out /api/v1/me returned UNAUTHORIZED. /app routed to the expired session screen.
+- Render /health and /ready returned 200. Direct /api/v1/me returned 403 without the staging key. Keyed checks returned 401 for missing sessions on profile, wallet, savings and notification reads. Missing and foreign write origins returned 403. Registration returned 403. Invalid credentials returned 401. Google initiation returned 200, an issuer redirect and a Secure HttpOnly SameSite=Lax challenge. No Google consent was submitted.
+- A synthetic image PUT and signed read through the actual staging storage adapter matched byte-for-byte. Anonymous GET returned 403. A second synthetic image returned 200 initially, 403 on the same 60-second link after 66 seconds and 200 with identical bytes on a freshly signed link. Both probes were removed. This is separate from hosted account-level image acceptance.
+- No public registration. Use controlled test identities only. Check provider consent, OTP delivery, linking, recovery, old session denial, login, refresh and logout. Follow [persistence acceptance](../PERSISTENCE_ACCEPTANCE.md) manually against the hosted UI with two controlled users. Its local automated command is development-only and must never be pointed at staging. Verify all ten charts, budgets, financial records, splits, private receipt and wishlist downloads, OCR, notifications, exports, upload limits, mobile layout and offline behaviour on the deployed build. No local result counts as hosted evidence.
+- On Render, ten keyed, closed registration requests from a synthetic forwarded address returned 403 as the auth allowance fell from nine to zero. The eleventh returned 429 with Retry-After. A second synthetic address received 403 with nine remaining. This verifies backend enforcement only. Check real Vercel forwarding from separate networks. The service worker source preloads only the offline document and icon. Hosted install and offline navigation still need device testing.
+- Before release verify authenticated cookie renewal, job scheduling, disabled-account object cleanup, recovery rehearsal, retention, legal approvals, monitoring and the separate production configuration.
 
-Environment variables (Render dashboard → Environment; values are yours, never committed):
+## Redeployment and rollback
 
-| Variable | Exact value / format |
-|---|---|
-| `NODE_ENV` | `staging` |
-| `PORT` | *(Render injects it — do not set)* |
-| `APP_URL` | `https://<VERCEL_DOMAIN>` |
-| `API_BASE_URL` | `https://<RENDER_DOMAIN>` |
-| `ALLOWED_ORIGINS` | `https://<VERCEL_DOMAIN>` (comma-separated exact origins, no paths) |
-| `DATABASE_URL` | staging pooled URL, role `unispent_api` |
-| `MIGRATION_DATABASE_URL` | staging direct owner URL |
-| `WORKER_DATABASE_URL` | staging direct owner URL |
-| `NEON_AUTH_ISSUER` | staging branch auth origin, e.g. `https://<auth-host>` |
-| `NEON_AUTH_AUDIENCE` | issuer origin (must equal `NEON_AUTH_ISSUER`) |
-| `NEON_AUTH_JWKS_URI` | `<issuer>/.well-known/jwks.json` on a `*.neon.tech` host |
-| `NEON_PROJECT_ID` | staging Neon project id |
-| `NEON_STORAGE_BUCKET` / `NEON_STORAGE_ENDPOINT` / `NEON_STORAGE_ACCESS_KEY_ID` / `NEON_STORAGE_SECRET_ACCESS_KEY` / `NEON_STORAGE_READ_ID` / `NEON_STORAGE_READ_SECRET` | staging private-storage credentials |
-| `RECEIPT_HMAC_KEY` | ≥32 chars, e.g. `openssl rand -hex 32` |
-| `STAGING_ACCESS_KEY` | ≥32 chars, **same value in Vercel** (see §3) |
-| `RECEIPT_UPLOAD_MAX_BYTES` | `4000000` (see upload-limit note in §4) |
-| `BREVO_API_KEY`, `EMAIL_FROM` | staging sender values |
-| `AI_ENABLED` | `false` (until an AI provider is approved) |
+Verify staging Git SHA, clean builds and explicit protection first. Trigger the Render deployment and an authenticated Vercel Preview from that SHA. Inspect the actual build events, migration status and service readiness. Repeat anonymous and signed-in checks. Render auto-deploy is off. Do not assume a Git push deploys either service.
 
-Notes: `staging` mode rejects non-HTTPS `API_BASE_URL`/`ALLOWED_ORIGINS` at startup — that
-failure is intentional. `trust proxy` is enabled automatically in `staging`/`production`.
-
-## 3. Vercel — Next.js frontend (`apps/web`)
-
-Import the repo, then set:
-
-| Setting | Value |
-|---|---|
-| Root Directory | `apps/web` |
-| Framework | Next.js (auto) |
-| Install Command | `cd ../.. && npm ci --ignore-scripts` (also in `apps/web/vercel.json`) |
-| Build Command | `npm run build` (runs `node workers.cjs && next build`) |
-| Node.js Version | 26.x (Settings → General; pinned by `engines`/`.nvmrc` = 26.15.0) |
-| Production Branch | `staging` |
-
-Environment variables (Production scope; `NEXT_PUBLIC_*` are build-time — redeploy after changing):
-
-| Variable | Exact value |
-|---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | `/api/v1` (same-origin proxy — this is what makes cookies work) |
-| `NEXT_PUBLIC_APP_URL` | `https://<VERCEL_DOMAIN>` |
-| `NEXT_PUBLIC_APP_NAME` | `UniSpent` |
-| `API_PROXY_TARGET` | `https://<RENDER_DOMAIN>` (server-only; **no** `/api/v1` suffix) |
-| `STAGING_ACCESS_KEY` | **identical** to Render's value (server-only) |
-
-**Staging access restriction:** Settings → Deployment Protection → enable **Vercel
-Authentication** for this project (Production + Preview). Only your Vercel team members can
-open the site. The API is protected independently by `STAGING_ACCESS_KEY`, including direct
-calls to the Render URL. Anyone who can open the Vercel site can use the app through the proxy.
-
-## 4. Security behaviour of the hosted setup
-
-- **Cookies:** browser ↔ Vercel (first-party, host-only, `Secure; HttpOnly; SameSite=Lax`) ↔
-  Render↔Neon Auth. The proxy forwards `Cookie` request header and all `Set-Cookie` responses verbatim.
-- **OAuth callbacks:** Google redirects land on Neon Auth for the **staging branch** (§1.5),
-  then the API relays the session cookie through the proxy; the web app returns to
-  `https://<VERCEL_DOMAIN>/auth/callback`. All three domains must be in Neon trusted origins.
-- **CSRF/trusted origins:** state-changing requests must carry `Origin: https://<VERCEL_DOMAIN>`,
-  which must be in Render's `ALLOWED_ORIGINS`. The proxy forwards the browser `Origin` unchanged.
-- **Direct API access:** without `x-staging-key` → `403 FORBIDDEN` on every `/api/v1/*` route
-  except `GET /health` and `GET /ready`. Comparison is timing-safe (`crypto.timingSafeEqual`).
-- **Upload limit:** Vercel functions/route handlers reject request bodies over ~4.5 MB.
-  Staging therefore sets `RECEIPT_UPLOAD_MAX_BYTES=4000000` on Render (receipts and Wishlist
-  images). Larger files get `413` — raise it only with a direct-to-storage upload flow (not implemented).
-- **Rate limiting:** behind `trust proxy`, per-IP limits apply to the real client IP.
-- No secrets in this repo: every value above is pasted into platform dashboards only.
-
-## 5. Verify staging (checklist)
-
-```bash
-# 1) API health (public, for Render)
-curl https://<RENDER_DOMAIN>/health                      # 200 {"status":"ok"}
-
-# 2) Direct API access must be blocked without the key
-curl -i https://<RENDER_DOMAIN>/api/v1/me                # 403 Staging access required
-
-# 3) Through the Vercel proxy (no key needed from the browser)
-curl -i https://<VERCEL_DOMAIN>/api/v1/health            # 200
-curl -i https://<VERCEL_DOMAIN>/api/v1/me                # 401 (reaches API, no session yet)
-```
-
-Then, signed in as a Vercel team member in the browser: email login, Google login (callback
-returns to `/auth/callback` with a persistent session after reload), create a wallet/expense
-(persists after refresh), upload a receipt and a Wishlist image (<4 MB), check that a second
-non-team account cannot open the Vercel site at all.
-
-## 6. Rollback
-
-Vercel: promote the previous deployment. Render: redeploy the previous commit.
-Database migrations are forward-only — do not auto-revert schema; fix forward with a new migration.
+For rollback redeploy the last known safe staging revisions as a protected Preview and a matching Render build. Never promote to production. If no safe pair is available, suspend access until corrected. Fix schema issues forward after inspection. Coordinate database recovery, identity state and object storage separately.
