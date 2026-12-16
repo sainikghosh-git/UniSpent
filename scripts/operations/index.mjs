@@ -15,14 +15,14 @@ export default {
     try {
       const url = new URL(process.env.INSPECT_URL);
       if (url.hostname !== 'ep-twilight-morning-bi3lrazb-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
-          url.username !== 'unispent_api' || url.pathname !== '/neondb' || url.search !== '?sslmode=verify-full')
+          url.username !== 'unispent_monitor' || url.pathname !== '/neondb' || url.search !== '?sslmode=verify-full')
         throw Error('Unexpected target');
       db = new pg.Client({ connectionString:url.href, connectionTimeoutMillis:15000, query_timeout:20000 });
       await db.connect();
       await db.query('BEGIN READ ONLY');
       const report = await inspectJobs({ $queryRaw: async (sql,...values) => {
         if (values.length || sql.length !== 1) throw Error('Static diagnostics only');
-        return (await db.query(sql[0])).rows;
+        return (await db.query('SELECT invalid, failed, overdue, bytes, receipts, images, cleanup FROM unispent_monitor.metrics')).rows;
       }});
       await db.query('ROLLBACK');
       const flags = alerts(report,process.env);

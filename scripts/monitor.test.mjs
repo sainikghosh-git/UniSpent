@@ -32,3 +32,15 @@ test('health monitor fails on access drift and connectivity loss without followi
   for(failure of ['redirect','network','key']) assert.equal(await run(),503);
   assert.equal(requests.mock.callCount(),20);
 });
+
+test('restricted view matches the worker aggregate and excludes raw columns', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {inspectJobs} = await import('../apps/api/dist/jobs/operations.js');
+  const view = readFileSync(new URL('./operations/diagnostics.sql',import.meta.url),'utf8');
+  const query = view.split('WITH (security_barrier = true) AS')[1].split(';')[0];
+  await inspectJobs({ $queryRaw: async ([sql])=>{
+    assert.equal(query.trim(),sql.trim());
+    return [{invalid:0,failed:0,overdue:0,bytes:99,receipts:0,images:0,cleanup:0}];
+  }});
+  assert.match(view,/REVOKE ALL ON unispent_monitor.metrics FROM PUBLIC/);
+});
