@@ -14,7 +14,9 @@ export function signedUrl(method: 'PUT' | 'GET' | 'DELETE', key: string) {
   const access = method === 'GET' ? env.NEON_STORAGE_READ_ID : env.NEON_STORAGE_ACCESS_KEY_ID;
   const secret = method === 'GET' ? env.NEON_STORAGE_READ_SECRET : env.NEON_STORAGE_SECRET_ACCESS_KEY;
   check(
-    endpoint === 'https://br-gentle-truth-bib76wi8.storage.c-5.ap-southeast-1.aws.neon.tech' &&
+    endpoint && (env.NODE_ENV === 'staging'
+      ? endpoint === 'https://br-odd-salad-bitx6m07.storage.c-5.ap-southeast-1.aws.neon.tech'
+      : env.NODE_ENV !== 'production' && endpoint === 'https://br-gentle-truth-bib76wi8.storage.c-5.ap-southeast-1.aws.neon.tech') &&
       bucket === 'unispent-receipts' &&
       access &&
       secret &&

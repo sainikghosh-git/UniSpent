@@ -12,6 +12,7 @@ import supportRoutes from './modules/finance/support'
 import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
+import { isIP } from 'node:net';
 import { timingSafeEqual } from 'node:crypto';
 import helmet from 'helmet';
 import { getEnv } from './config/env.js';
@@ -73,7 +74,8 @@ export function createApp(): express.Application {
     }),
   );
 
-  const allowedOrigins = [...env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()), env.API_BASE_URL];
+  const allowedOrigins = env.ALLOWED_ORIGINS.split(',').map((o) => o.trim());
+  if (env.NODE_ENV !== 'staging') allowedOrigins.push(env.API_BASE_URL);
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -108,6 +110,8 @@ export function createApp(): express.Application {
       const b = Buffer.from(stagingKey);
       if (a.length !== b.length || !timingSafeEqual(a, b))
         throw new AppError('FORBIDDEN', 'Staging access required', 403);
+      const client = req.get('x-unispent-client');
+      if (env.NODE_ENV === 'staging' && client && isIP(client)) req.stagingClient = client;
       next();
     });
   }

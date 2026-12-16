@@ -89,6 +89,15 @@ export function getEnv(): Env {
   }
 
   const config = result.data;
+  if (config.NODE_ENV === 'staging') {
+    const db = new URL(config.DATABASE_URL);
+    if (!config.STAGING_ACCESS_KEY || !config.RECEIPT_HMAC_KEY ||
+      db.hostname !== 'ep-twilight-morning-bi3lrazb-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
+      db.username !== 'unispent_api' || db.pathname !== '/neondb' || db.searchParams.get('sslmode') !== 'verify-full' ||
+      config.NEON_AUTH_JWKS_URI !== 'https://ep-twilight-morning-bi3lrazb.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth/.well-known/jwks.json' ||
+      config.APP_URL !== config.ALLOWED_ORIGINS || config.MIGRATION_DATABASE_URL || config.WORKER_DATABASE_URL)
+      throw Error('Invalid private staging configuration');
+  }
   const issuer = new URL(config.NEON_AUTH_JWKS_URI);
   if (
     issuer.protocol !== 'https:' ||

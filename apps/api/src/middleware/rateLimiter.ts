@@ -39,7 +39,7 @@ export function createRateLimiter(options: RateLimitOptions) {
   setInterval(() => cleanupStore(store), windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = req.stagingClient || req.ip || req.socket.remoteAddress || 'unknown';
     const userId = req.user?.id || 'anonymous';
     const key = `${keyPrefix}:${userId}:${ip}`;
 

@@ -3,6 +3,9 @@ services:
     name: unispent-api-staging
     runtime: node
     plan: free
+    region: singapore
+    branch: staging
+    autoDeploy: false
     buildCommand: npm ci --ignore-scripts && npm run db:generate && npm run build
     startCommand: npm --workspace=@unispent/api run start
     healthCheckPath: /health
@@ -12,10 +15,6 @@ services:
       - key: NODE_ENV
         value: staging
       - key: DATABASE_URL
-        sync: false
-      - key: MIGRATION_DATABASE_URL
-        sync: false
-      - key: WORKER_DATABASE_URL
         sync: false
       - key: NEON_AUTH_ISSUER
         sync: false
@@ -48,10 +47,6 @@ services:
       - key: API_BASE_URL
         sync: false
       - key: ALLOWED_ORIGINS
-        sync: false
-      - key: BREVO_API_KEY
-        sync: false
-      - key: EMAIL_FROM
         sync: false
       - key: AI_ENABLED
         value: "false"

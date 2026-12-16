@@ -12,7 +12,7 @@ const email = z.email().max(254).toLowerCase();
 const password = z.string().min(8).max(128);
 const otp = z.string().regex(/^\d{6}$/);
 const token = z.string().min(1).max(4096);
-const callbackURL = env.API_BASE_URL + '/api/v1/auth/callback';
+const callbackURL = (env.NODE_ENV === 'staging' ? env.APP_URL : env.API_BASE_URL) + '/api/v1/auth/callback';
 
 async function throttle(key: string, max: number) {
   const bucket = createHash('sha256').update(key).digest('hex');
@@ -27,7 +27,7 @@ async function throttle(key: string, max: number) {
 }
 
 router.use(async (req, _res, next) => {
-  await throttle('ip:' + req.ip, env.RATE_LIMIT_AUTH_PER_MINUTE);
+  await throttle('ip:' + (req.stagingClient ?? req.ip), env.RATE_LIMIT_AUTH_PER_MINUTE);
   if (typeof req.body?.email === 'string') {
     await throttle('account:' + email.parse(req.body.email), env.RATE_LIMIT_AUTH_PER_MINUTE);
   }
@@ -53,6 +53,7 @@ async function ensureAccepted(r: globalThis.Response) {
 const accepted = { success: true, data: { status: 'ACCEPTED' } };
 const ok = { success: true, data: { status: 'OK' } };
 router.post('/register', async (req, res) => {
+  if (env.NODE_ENV === 'staging') throw new AppError('FORBIDDEN', 'Staging registration is closed', 403);
   const input = z.strictObject({ email, password, name: z.string().trim().min(1).max(100) }).parse(req.body);
   const r = await neon('sign-up/email', input);
 

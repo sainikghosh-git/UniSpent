@@ -57,7 +57,7 @@ export async function neon(path: string, body?: object, cookies?: string) {
       redirect: 'manual',
       signal: AbortSignal.timeout(10000),
       headers: {
-        Origin: env.API_BASE_URL,
+        Origin: env.NODE_ENV === 'staging' ? env.APP_URL : env.API_BASE_URL,
         'Content-Type': 'application/json',
         ...(cookies ? { Cookie: cookies } : {}),
       },
