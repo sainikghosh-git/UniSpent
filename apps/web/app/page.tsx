@@ -1,2 +1,2 @@
-import {Home} from '@/components/marketing'
-export default Home
+import { Home } from '@/components/marketing';
+export default Home;

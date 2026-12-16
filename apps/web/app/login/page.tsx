@@ -1,1 +1,1 @@
-export {default} from '@/components/auth'
+export { default } from '@/components/auth';

@@ -1,1 +1,1 @@
-export {default} from '@/components/shell'
+export { default } from '@/components/shell';

@@ -6,7 +6,7 @@
 
 UniSpent is a free, mobile-first personal finance platform built specifically for Indian college students. It helps students track daily spending, stretch their pocket money across irregular allowance cycles, plan budgets with a clear "safe to spend today" number, save towards goals, and split shared expenses with friends — without connecting a bank account or moving any real money.
 
-**Development status:** Backend substantially implemented and under active verification (Phases 0–2 complete for development, financial/social modules implemented with development-database tests). Frontend development has not started yet (mobile-first Next.js UI, with designs prepared separately). **Not deployed and not claims of production readiness.**
+**Development status** · [Web and backend verification](docs/frontend/WEB_HANDOFF.md) covers local development. Live authentication, provider acceptance, staging and release approvals remain open.
 
 ![Node.js](https://img.shields.io/badge/Node.js-26.15.0%20LTS-339933) ![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1) ![Prisma](https://img.shields.io/badge/Prisma-7.10.1-2D3748) ![Neon](https://img.shields.io/badge/Neon-PostgreSQL%20%7C%20Auth%20%7C%20Storage-00E48C)
 
@@ -99,7 +99,7 @@ All 26 approved feature groups (F01–F26) are specified in the [PRD](PRD.md). S
 | Weekly summaries and calendar aggregates | Partially verified |
 | PDF/CSV exports with server-side totals and safe CSV escaping | Implemented (backend), final verification pending |
 
-The frontend dashboard (planned) will render 10 mandatory visualizations on the main `/app` Dashboard: category doughnut, daily spending bars, trend area/line, income vs expense, budget progress, savings progress, calendar heatmap, forecast with confidence band, wallet distribution, and outstanding shared expenses — all with real data, filters, tooltips, privacy mode, light/dark themes, and tabular fallbacks.
+The frontend dashboard renders 10 mandatory visualizations on the main `/app` Dashboard: category doughnut, daily spending bars, trend area/line, income vs expense, budget progress, savings progress, calendar heatmap, forecast with confidence band, wallet distribution, and outstanding shared expenses — all with real data, filters, tooltips, privacy mode, light/dark themes, and tabular fallbacks.
 
 ### Account and privacy
 | Feature | Status |
@@ -108,10 +108,10 @@ The frontend dashboard (planned) will render 10 mandatory visualizations on the 
 | Google OAuth | Partially verified (challenge/redirect verified; live consent pending) |
 | Private receipt storage with authorized, expiring signed access | Implemented (backend), dev-verified |
 | Preferences, notifications (in-app), weekly recaps | Implemented (backend), verification ongoing |
-| Privacy mode (preference flag; UI masking arrives with frontend) | Implemented (backend flag) |
+| Privacy mode | Masks amounts and charts in read views. Edits and exports can reveal amounts. |
 | Account export and deletion workflows | Partially verified |
 
-**Planned (not implemented):** responsive Next.js frontend, PWA install/offline shell, interactive demo mode, admin panel UI. No frontend code exists yet.
+The web workspace includes the public site, fictional demo, account UI, restricted admin page and offline fallback.
 
 ## Technical highlights
 
@@ -149,14 +149,14 @@ UniSpent is technically substantial because money correctness is treated as a fi
 | API documentation | OpenAPI 3.1 (`contracts/openapi.yaml`), Postman (`contracts/postman/`) |
 | CI/CD | GitHub Actions (`.github/workflows/ci.yml`) |
 | AI/OCR | Tesseract.js + PDF.js (local-first), provider-independent LLM adapter (provider selection pending) |
-| **Planned frontend** | Next.js App Router, React, Tailwind CSS, shadcn/ui, Recharts, Motion, Lucide, PWA |
+| **Frontend** | Next.js App Router, React, Tailwind CSS, shadcn/ui, Recharts, Motion, Lucide, PWA |
 | **Planned deployment** | Render (backend + worker), Vercel (frontend) |
 
 ## System architecture
 
 ```mermaid
 flowchart TB
-    subgraph planned["Planned (frontend not yet started)"]
+    subgraph planned["Web workspace"]
         FE["Responsive Web / PWA<br/>Next.js · React · Tailwind · shadcn/ui · Recharts"]
     end
     subgraph api["Custom Express API (implemented)"]
@@ -221,7 +221,7 @@ Integrity rules: composite foreign keys prevent cross-owner associations, postin
 UniSpent/
 ├── apps/
 │   ├── api/                  # Express/TypeScript backend (Prisma schema, migrations, modules, worker)
-│   └── web/                  # Planned Next.js frontend (not yet created)
+│   └── web/                  # Next.js App Router web workspace
 ├── packages/
 │   ├── shared/               # Shared Zod schemas and types
 │   └── validation/           # Request validation schemas per resource
@@ -334,10 +334,10 @@ UniSpent **does not connect to bank accounts, initiate payments, scrape SMS/noti
 | Social (friends, groups, splits, settlements) | Implemented — verification ongoing |
 | Intelligent input (Smart Entry, Smart Scan/OCR drafts) | Partial — live LLM provider pending |
 | Notifications, reports/exports, admin/support backend | Implemented — verification ongoing |
-| Frontend (Next.js/PWA, 10 dashboard visualizations) | ⏳ Planned — not started |
+| Frontend (Next.js/PWA, 10 dashboard visualizations) | Development testing · external acceptance pending |
 | Deployment (Render/Vercel) | ⏳ Planned — not deployed |
 
-Active backend development and verification are ongoing; the frontend is intentionally gated behind backend approval. The planned frontend is mobile-first responsive with all 10 mandatory dashboard visualizations on `/app`.
+See the [web handoff](docs/frontend/WEB_HANDOFF.md) for workspace commands, browser tests and outstanding gates.
 
 ## My role and contribution
 

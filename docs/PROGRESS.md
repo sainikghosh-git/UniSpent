@@ -1,7 +1,7 @@
 # UniSpent — Implementation Progress
 
 **Started:** 15 December 2026  
-**Status** — Development checks resumed. Live identity acceptance and staging open. [Backend handoff](BACKEND_HANDOFF.md)
+**Status** — Local web integration in verification. Live identity acceptance and staging open. [Backend handoff](BACKEND_HANDOFF.md)
 
 ## Phase Status
 
@@ -16,8 +16,8 @@
 | 6 — Intelligent Input | Rule categorization, AI parser, receipt extraction, batch confirmation, private storage, quotas | Partial | Local parsing and private PNG verified |
 | 7 — Services | Notification/outbox, export/report, feedback, admin, erasure/export job, monitoring | Partial | Delivery and retention gates open |
 | 8 — Staging + Backend Audit | Connect to approved staging, real email/Google/storage/DB, verify all | Partial | Development audit only. Staging pending |
-| 9 — Frontend | Approved brand, marketing/auth/onboarding, dashboard, every module, responsive UI | ⬜ Not started | — |
-| 10 — PWA + Release Audit | Install, camera/share fallback, offline shell, privacy/cache, performance, legal pages | ⬜ Not started | — |
+| 9 — Frontend | Approved brand, marketing/auth/onboarding, dashboard, every module, responsive UI | In verification | [Screen map](frontend/API_MAP.md) |
+| 10 — PWA + Release Audit | Install, camera/share fallback, offline shell, privacy/cache, performance, legal pages | Partial | Browser checks, device and release gates pending |
 | 11 — Beta | Real student opt-in, usability study, feedback, stability, fixes | ⬜ Not started | — |
 ## 16 December 2026 — Backend verification checkpoint
 
@@ -193,8 +193,20 @@ Provider and package recommendations below are historical. The Neon report takes
 - Development Vitest filters consent, private storage and draft review each passed. Initial signed GET returned 403 with write scope. A separate read-only signing credential fixed this. Verified PNG upload, unauthenticated denial, authorized byte equality, cross-account denial and deletion. Synthetic accounts exercised concurrent partial settlement, reversal, failed-payment blocking, duplicate references, idempotent batch save and rollback. No live LLM or real owner auth acceptance yet.
 
 ## 16 December · Web foundation
-Owner authorized frontend development on the isolated environment while acceptance remains open. This supersedes the earlier frontend freeze for local work only. Read Stitch's design system and HTML variants, Expo section layout references (14 reduced screenshot captures, 07 unavailable), and the supplied dashboard reference. No third-party reference code imported. Existing approved logo trimmed for display. Generated campus photos and wallet illustration converted to WebP.
+Owner authorized frontend development on the isolated environment while acceptance remains open. This supersedes the earlier frontend freeze for local work only. Read Stitch's design system and HTML variants, Expo section layout references (15 reduced screenshot captures including the separate JPEG for section 07), and the supplied dashboard reference. No third-party reference code imported. Existing approved logo trimmed for display. Generated campus photos and wallet illustration converted to WebP.
 
 Added apps/web workspace with App Router, public routes, isolated demo, auth UI, account shell, request and UI utilities, manifest and offline-only fallback. apps/api/src/modules/identity/authRoutes.ts now redirects to APP_URL/auth/callback only for explicitly trusted origins with original API fallback. Updated identity assertion. npm run typecheck -w apps/web passed at this stage. Callback and browser verification pending. Next implement onboarding, dashboard and financial workflows, then gates. No deployment.
 
 Checked npm view version, engines, peerDependencies and homepage for each direct web dependency before installation. Exact versions in apps/web/package.json and package-lock.json. [Node 26.15 LTS](https://nodejs.org/en/blog/release), [Next installation](https://nextjs.org/docs/app/getting-started/installation), React 19.3.1 peers, [local OCR](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) and [PDF.js advisory](https://github.com/mozilla/pdf.js/security/advisories/GHSA-hq66-cqwq-w95j) reviewed. PDF.js 6.5.438 uses text extraction without a scripted viewer. Registry refresh resolved stale @next/env metadata. npm install -w apps/web --ignore-scripts added 86 packages. No browser binary installed.
+
+## 16 December · Local full-stack verification
+
+Frontend implemented for development with external acceptance pending. Resume from [web handoff and owner checklist](frontend/WEB_HANDOFF.md) and [107-operation map](frontend/API_MAP.md). The existing 26 groups, 83 source vectors and 10 dashboard requirements remain in force. Foundation checkpoint 3eb1df5 follows backend eece976.
+
+- Added apps/web/app routes, components, lib, tests, browser configuration, public assets and build-time local reader setup. Added apps/api/tests/web.test.ts for synthetic browser-to-Express integration. Updated contracts/auth.yaml, README, DECISIONS and BACKEND_HANDOFF for the trusted callback and new development scope. All original lockfile package versions unchanged.
+- npm run build and npm run build -w apps/web passed, with 38 static outputs and a dynamic invitation route. Workspace typecheck and lint passed. npm run test -w apps/web passed 3/3. npm audit reported zero findings. A pattern check of browser JS found no database URL, named server credential markers, private key marker or production branch ID.
+- TEST_NEON_DB=1 TEST_FINANCE=1 TEST_CONTRACT=1 with both development env files passed 93, skipped 2 in 274.73 s before adding the separate web test. Skips were the opt-in provider smoke and local-only throttle case. The real PostgreSQL suite exercised protected receipt storage, ledger concurrency, shared payments, contract checks and synthetic identity flows. No new positive Neon Auth results supplied.
+- npm run test:browser -w apps/web passed 2/2 in Chrome. Tested keyboard skip focus, reduced motion, light/dark switch, mobile menu, public page loads, demo add/reset and network isolation, service worker offline navigation and axe checks on home, demo, login, signup and contact. Separate signed-out /me returned 401, /ready returned 200 and /app redirected to session expired.
+- TEST_WEB_DB=1 focused browser integration passed 1/1 in 70.02 s. Isolated identity with real development DB and Express. Covered onboarding, two wallets, income, expense, allowance, budget, reserve, all ten dashboard containers, masked and dark presentation, sound preference persistence, mobile navigation, reports PDF and CSV, Smart Entry, transfer, refund, PNG OCR and reviewed confirmation, guest/group creation, equal-share preview and bill save. Axe checks on the populated dashboard passed on desktop light and mobile dark. No claim that all 94 direct UI operations were separately exercised in a browser.
+- Inspected desktop and mobile screenshots. Corrected headline spacing, dark logo presentation, small viewport totals, compact controls and dashboard hit areas. Removed contrast reduction during entrance motion. Fixed test navigation races and an assumption that the funded wallet sorts first. Home and populated dashboard had no document overflow at 320, 360, 375, 390, 414, 430, 768, 1024, 1280 and 1440 px. Additional 390px touch emulation on localhost with 4x CPU slowdown measured 484 ms LCP, 0 CLS and 529,788 resource transfer bytes in one run before final polish. Cache contained only /offline.html and /192.png. This is a local sample, not field data.
+- Next verify inbox, Google linking, recovery revocation, real-device install and camera, diverse PDF/image uploads, sound perception and assistive technology. Resolve limited list filters and picker sizes, production credentials and topology, retention/legal decisions, application mail, optional AI approval, job scheduling and staging recovery before release. No production resources, remote pushes or deployments used.

@@ -402,7 +402,7 @@ paths:
       operationId: google_google
       responses:
         '303':
-          description: Browser navigation to Neon or current profile
+          description: Browser navigation to Neon for Google authorization
         default:
           description: Denied or unavailable
           content:
@@ -465,7 +465,7 @@ paths:
       operationId: google_callback
       responses:
         '303':
-          description: Browser navigation to Neon or current profile
+          description: Browser navigation to trusted APP_URL auth callback or profile fallback
         default:
           description: Denied or unavailable
           content:
