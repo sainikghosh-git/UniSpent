@@ -251,17 +251,13 @@ function Hero() {
   return (
     <section className="hero">
       <div>
-        <div className="kicker">
-          <span /> Built for Indian students
-        </div>
+        <div className="eyebrow">Personal finance for student life.</div>
         <h1>
-          Make your
-          <br />
-          pocket money
-          <br />
-          <em>last.</em>
+          Know where <br />
+          your money goes. <br />
+          <em>Make it count.</em>
         </h1>
-        <p>Track everyday expenses, split bills with friends and know what’s safe to spend today.</p>
+        <p>Manage your expenses, plan your allowance, split bills and build better money habits — all in one place.</p>
         <div className="row">
           <AccessCTA />
           <CTA to="/demo" secondary>

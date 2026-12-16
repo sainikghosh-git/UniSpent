@@ -432,17 +432,22 @@ details p {
   background: var(--green);
   border-radius: 100%;
 }
+.hero .eyebrow {
+  font-size: clamp(14px, 1.15vw, 16px);
+  letter-spacing: 0.015em;
+}
 .hero h1 {
-  font-size: clamp(52px, 5.95vw, 86px);
-  letter-spacing: -0.05em;
-  word-spacing: 0.035em;
-  line-height: 1.035;
-  margin: 22px 0 26px;
+  font-size: clamp(38px, 5.25vw, 72px);
+  font-weight: 720;
+  letter-spacing: -0.048em;
+  line-height: 1.06;
+  margin: 16px 0 22px;
 }
 .hero p {
-  max-width: 470px;
-  font-size: clamp(17px, 1.5vw, 21px);
-  margin-bottom: 30px;
+  max-width: 46ch;
+  text-wrap: pretty;
+  font-size: clamp(17px, 1.4vw, 20px);
+  margin-bottom: 28px;
   line-height: 1.55;
 }
 .hero .btn {
@@ -761,7 +766,8 @@ article.wide section:not(.hero) {
     text-align: center;
   }
   .hero h1 {
-    font-size: clamp(39px, 11.3vw, 75px);
+    font-size: clamp(30px, 10.2vw, 60px);
+    margin: 14px 0 18px;
   }
   .hero p {
     margin-inline: auto;
