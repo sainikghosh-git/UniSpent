@@ -14,7 +14,7 @@
 | Medium · fixed | Destination-wallet exports omitted incoming transfers | Reused history filters. A 731-paise transfer appears once with zero income and expense. Both financial defects reproduced before correction. |
 | Medium · mitigated | Inspector could not run under a restricted identity. Five-minute worker template risked exhausting Free compute | Dedicated view-only access passed. Quarter-hour worker template remains uninstalled and needs capacity testing. |
 | Medium · open | Process-local general throttles and release configuration | Separate Auth counters persist in Postgres. Verify shared enforcement across restarts and replicas before scaling. Replace development notices and staging-only guards through reviewed production configuration. |
-| Low · local fix | Google mark absent on both auth forms | Local [Google SVG](https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg) following [brand guidance](https://developers.google.com/identity/branding-guidelines). Hosted visual acceptance pending. |
+| Low · local fix | Google mark absent on both auth forms | Local [Google SVG](https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg) following [brand guidance](https://developers.google.com/identity/branding-guidelines). Verified in desktop Chrome on both protected Preview forms after refresh. OAuth acceptance pending. |
 
 No Critical defect confirmed in scope. This is a defensive code, configuration and synthetic integration review. No offensive testing of hosted systems, production data access or blanket security clearance.
 
