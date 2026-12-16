@@ -1,0 +1,15 @@
+[Unit]
+Description=UniSpent staging worker status transition (%i)
+After=unispent-staging.service
+
+[Service]
+Type=oneshot
+User=unispent-alert
+StateDirectory=unispent-alert
+StateDirectoryMode=0700
+EnvironmentFile=/etc/unispent/staging-alert.env
+ExecStart=/usr/bin/node /opt/unispent-staging/scripts/operations/alert.mjs %i
+TimeoutStartSec=30s
+PrivateTmp=true
+ProtectHome=true
+UMask=0077

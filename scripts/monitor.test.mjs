@@ -44,3 +44,24 @@ test('restricted view matches the worker aggregate and excludes raw columns', as
   }});
   assert.match(view,/REVOKE ALL ON unispent_monitor.metrics FROM PUBLIC/);
 });
+
+test('operator alert queues one failure and recovery, retries rejection and rejects header injection', async t=>{
+  const {notify}=await import('./operations/alert.mjs');
+  const {mkdtempSync,rmdirSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const dir=mkdtempSync(join(tmpdir(),'unispent-alert-'));
+  t.after(()=>rmdirSync(dir));
+  const out=[];
+  const send=message=>!!out.push(message);
+  const alert=event=>notify(event,'ops@example.invalid',dir,send);
+  assert.throws(()=>notify('failure','ops@example.invalid\nCc: bad@example.invalid',dir,send));
+  assert.throws(()=>notify('failure','ops@example.invalid',dir,()=>false));
+  assert.equal(alert('success'),false);
+  assert.equal(alert('failure'),true);
+  assert.equal(alert('failure'),false);
+  assert.equal(alert('success'),true);
+  assert.equal(out.length,2);
+  assert.match(out[0],/worker failure/);
+  assert.match(out[1],/worker recovered/);
+});

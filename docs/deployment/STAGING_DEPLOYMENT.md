@@ -5,11 +5,13 @@
 | Component | Target | Last verified result |
 |---|---|---|
 | Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 74d5441, Node 26.x |
-| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit 74d5441, native Node 26.15.0, Singapore Free |
+| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit f6cf151, native Node 26.15.0, Singapore Free |
 | Neon | long-dawn-71234352 · br-odd-salad-bitx6m07 · neondb | Schema-only branch, no expiration, PostgreSQL 18.7, eight migrations current |
 | Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up disabled, automatic login after verification off, reset revocation on, localhost off |
 | Auth mail | Brevo custom SMTP | Saved on staging and read back from Neon with the verified UniSpent sender, smtp-relay.brevo.com and port 587 |
 | Storage | Private unispent-receipts bucket on staging | Separate read and write credentials, anonymous read denied, signed GET matched synthetic bytes |
+
+Manual Render deploy f6cf151 succeeded. Health and readiness returned 200, keyless profile 403 and both anonymous Preview checks 302 to Vercel. No application migration. The staging-only diagnostics view and separate monitor role are recorded in [operations](OPERATIONS_ACCEPTANCE.md). The protected Preview still serves 74d5441. Publish f6cf151 as a pinned staging Preview when deployment access is available, verify both Google icons and recheck SSO before external acceptance.
 
 No master deployment. Preview deployment `dpl_JBuFx4wTUK5562PLEH78Y6Hc78EK` came from the GitHub staging ref pinned to its commit. The initial Vercel request with an explicit preview target returned a production classification. It was cancelled during build before publication. Subsequent deployment omitted the target and verified a null target, the Preview environment and only the staging branch alias. Vercel Authentication is enabled with standard protection. Never promote this preview or attach a public domain. The project only accepts builds with VERCEL_ENV=preview and VERCEL_GIT_COMMIT_REF=staging.
 
