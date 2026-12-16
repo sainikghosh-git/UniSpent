@@ -4,12 +4,14 @@
 
 | Component | Target | Last verified result |
 |---|---|---|
-| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit f6cf151, Node 26.x |
+| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 04ac63d, Node 26.x |
 | Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit f6cf151, native Node 26.15.0, Singapore Free |
 | Neon | long-dawn-71234352 · br-odd-salad-bitx6m07 · neondb | Schema-only branch, no expiration, PostgreSQL 18.7, eight migrations current |
 | Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up disabled, automatic login after verification off, reset revocation on, localhost off |
 | Auth mail | Brevo custom SMTP | Saved on staging and read back from Neon with the verified UniSpent sender, smtp-relay.brevo.com and port 587 |
 | Storage | Private unispent-receipts bucket on staging | Separate read and write credentials, anonymous read denied, signed GET matched synthetic bytes |
+
+Preview 04ac63d (dpl_3eneUV14UjdyD5RE2gjAFwu1AtrD) supersedes the previous frontend. Toolbar disabled for both environments. Verified visually on Preview only. Before rollout, anonymous root returned 200 and Vercel reported SSO disabled. Restored standard protection and verified root and profile redirect to Vercel before and after deployment. Duration and cause unknown. Review access history before tester onboarding.
 
 Manual Render deploy f6cf151 succeeded. Health and readiness returned 200, keyless profile 403 and both anonymous Preview checks 302 to Vercel. No application migration. The staging-only diagnostics view and separate monitor role are recorded in [operations](OPERATIONS_ACCEPTANCE.md). Vercel deployment dpl_8qLgWi3EThm8Y5y2KpJHetGAprjW was pinned to f6cf151. Both deployment and staging alias returned READY with null target. Anonymous SSO checks passed again. Both Google icons passed local Chrome checks. Desktop Chrome showed both icons on protected staging after refresh. No OAuth flow initiated.
 

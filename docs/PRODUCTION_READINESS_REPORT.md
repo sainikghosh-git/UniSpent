@@ -2,12 +2,13 @@
 
 **NO-GO** for controlled beta or public release. Engineering has passed the scoped development gate. Operations and human acceptance remain open. Use protected staging with synthetic identities only.
 
-**Revision evidence** — Baseline 1326767 includes operational work 3353c41. Fixes aef3361 and restricted diagnostics f6cf151 are pushed. Render showed Deploy succeeded for f6cf151. Latest verified code checkpoint 25391e2 adds inactive runner and alert templates. The [protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) and alias both reported READY at f6cf151, replacing 74d5441. Git remains disconnected on Vercel. No production change, automatic deployment, registration opening or purchase.
+**Revision evidence** — Baseline 1326767 includes operational work 3353c41. Fixes aef3361 and restricted diagnostics f6cf151 are pushed. Render showed Deploy succeeded for f6cf151. Latest verified code checkpoint 25391e2 adds inactive runner and alert templates. The [protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) and alias now report READY at 04ac63d, replacing f6cf151. Git remains disconnected on Vercel. No production change, automatic deployment, registration opening or purchase.
 
 ## Findings and disposition
 
 | Severity | Finding | Evidence or remaining gate |
 |---|---|---|
+| High · contained | Preview protection drift | Anonymous root returned 200 with SSO off. Restored standard protection and verified both SSO redirects. Confirm the exposure interval and review access logs before inviting testers. No evidence here of private data access. |
 | High · fixed | Pausing a recurring rule removed an unpaid bill from safe-to-spend and blocked confirmation | Catch up before pause or edit. Preserve due liabilities while stopping future dates. A 317-paise bill stays reserved, concurrent confirmations return 200 and 409 and exactly one payment remains. |
 | High · open | Recovery and worker continuity | Snapshot scheduling unavailable. No independent verified daily copy, worker host, delivered escalation or external missed-run monitor. |
 | High · open | Account lifecycle and human acceptance | Hosted identity, cross-account workflows and physical devices pending. Pending deletion disables access but does not complete erasure. Disabled profiles fall outside active cleanup. |
