@@ -747,4 +747,50 @@ describe.skipIf(process.env.TEST_FINANCE !== '1')('development financial integra
     expect((await db.notification.findUniqueOrThrow({ where: { id: n.id } })).readAt).toBeNull();
     await success(path, {});
   }, 60000);
+  it('due bill stays reserved on pause and can be resolved once', async () => {
+    const { plus } = await import('../src/modules/finance/core');
+    const period = await success('/allowance-cycles', {
+      cadence: 'WEEKLY', startDate: date, endExclusive: plus(date, 7),
+    }, 1);
+    const safe = () => success('/budgets/safe-to-spend', undefined, 1);
+    const base = await safe();
+    const rule = await success('/recurring', {
+      walletId: c, kind: 'EXPENSE', label: 'Due now', cadence: 'WEEKLY',
+      amountPaise: '317', anchorDate: date, timezone: 'Asia/Kolkata',
+    }, 1);
+    const due = (await success('/recurring/occurrences', undefined, 1)).find(
+      (o: {ruleId:string}) => o.ruleId === rule.id);
+    await success('/recurring/' + rule.id + '/pause', { expectedVersion: 1 }, 1);
+    expect((await safe()).fixedPaise).toBe('317');
+    const resolve = () => call('/recurring/occurrences/' + due.id + '/confirm', {}, 1);
+    expect((await Promise.all([resolve(),resolve()])).map(x=>x.status).sort()).toEqual([200,409]);
+    const after = await safe();
+    expect(after.fixedPaise).toBe('0');
+    expect(BigInt(base.availablePaise) - BigInt(after.availablePaise)).toBe(317n);
+    await success('/allowance-cycles/' + period.id + '/close', {expectedVersion:1}, 1);
+  }, 90000);
+  it('incoming transfer export matches destination history without recording income', async () => {
+    const dest = await success('/wallets', {...wallet('Receiving'), openingBalancePaise:'0'});
+    const tx = await success('/transfers', {fromWalletId:a,toWalletId:dest.id,effectiveDate:date,amountPaise:'731'});
+    const job = await success('/reports/exports',{scope:'TRANSACTIONS',format:'JSON',walletId:dest.id,confirmUnmasked:true});
+    const response = await fetch(api+'/reports/exports/'+job.id+'/download',{headers:{'x-fixture':'0'}});
+    expect(response.status).toBe(200);
+    const report = await response.json();
+    expect(report.transactions.map((t:{id:string})=>t.id)).toEqual([tx.id]);
+    expect(report.summary.incomePaise).toBe('0');
+    expect(report.summary.expensePaise).toBe('0');
+  }, 60000);
+  it('concurrent refund ceiling and replay leave exactly one matching credit', async () => {
+    const paid = await success('/transactions', expense());
+    const path = '/transactions/'+paid.id+'/refunds';
+    const refund = {walletId:a,effectiveDate:date,amountPaise:'601'};
+    const keys = [randomUUID(),randomUUID()];
+    const send = (key:string)=>call(path,refund,0,'POST',key);
+    const pair = await Promise.all(keys.map(send));
+    expect(pair.map(x=>x.status).sort()).toEqual([201,409]);
+    const i = pair.findIndex(x=>x.status===201);
+    expect((await send(keys[i]!)).data.id).toBe(pair[i]!.data.id);
+    expect(await db.transaction.count({where:{ownerId:alice,refundOf:paid.id}})).toBe(1);
+  }, 60000);
+
 });

@@ -885,6 +885,16 @@ article.wide section:not(.hero) {
   margin: auto;
   padding: 30px 0;
 }
+.auth .googleAuth {
+  padding-inline: 12px;
+  gap: 10px;
+}
+.googleAuth img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
 .auth h1 {
   margin-top: 26px;
 }

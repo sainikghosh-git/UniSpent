@@ -4,7 +4,7 @@ import type { ExportJob } from '@prisma/client';
 import { prisma as db } from '../../config/prisma';
 import { type DB, check, date, day, id, found, json, ok, range, write, plus, days } from './core';
 import { summarize } from './analytics';
-import { present } from './routes';
+import { present, transactionWhere, filters } from './routes';
 import { goals, budgets, cycles } from './planning';
 const input = z.strictObject({
   format: z.enum(['PDF', 'CSV', 'JSON']),
@@ -179,13 +179,10 @@ r.get('/reports/exports/:id/download', async (req, res) => {
       if (v.scope === 'PERSONAL_DATA') return json(await personal(tx, ownerId));
       const summary = await summarize(tx, ownerId, v.startDate, v.endExclusive, v);
       const rows = await tx.transaction.findMany({
-        where: {
-          ownerId,
-          status: 'ACTIVE',
-          walletId: v.walletId,
-          categoryId: v.categoryId,
-          effectiveDate: { gte: new Date(v.startDate), lt: new Date(v.endExclusive) },
-        },
+        where: transactionWhere(ownerId, filters.parse({
+          walletId: v.walletId, categoryId: v.categoryId,
+          startDate: v.startDate, endExclusive: v.endExclusive,
+        })),
         orderBy: [{ effectiveDate: 'asc' }, { id: 'asc' }],
       });
       if (j.format === 'JSON')

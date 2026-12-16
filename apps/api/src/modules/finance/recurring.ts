@@ -134,7 +134,11 @@ for (const skip of [true, false])
           include: { rule: true },
         }),
       );
-      check(['PLANNED', 'DUE'].includes(o.status) && o.rule.status === 'ACTIVE', 'OCCURRENCE_CLOSED');
+      check(
+        (o.rule.status === 'ACTIVE' && ['PLANNED', 'DUE'].includes(o.status)) ||
+          (o.rule.status === 'PAUSED' && o.status === 'DUE'),
+        'OCCURRENCE_CLOSED',
+      );
       const t = o.rule;
       if (!skip) check(day(o.dueDate) <= today(t.timezone), 'NOT_DUE');
       const transactionId = skip
@@ -196,6 +200,9 @@ for (const action of ['create', 'patch', 'pause', 'resume', 'archive']) {
           : found(await tx.recurringRule.findFirst({ where: { id: id.parse(req.params.id), ownerId } }));
         if (old)
           check(old.version === version.parse(req.body?.expectedVersion) && old.status !== 'CANCELLED');
+        // Catch up a delayed scheduler before cancelling or replacing future dates.
+        if (old?.status === 'ACTIVE' && (action === 'pause' || action === 'patch'))
+          await generate(tx, ownerId, plus(today(old.timezone), 1));
         if (old && action !== 'patch') {
           expected.parse(req.body);
           const status = action === 'pause' ? 'PAUSED' : action === 'resume' ? 'ACTIVE' : 'CANCELLED';

@@ -155,7 +155,8 @@ export default function Auth() {
           <>
             {(signup || login) && (
               <>
-                <Button variant="outline" disabled={busy || !!blocked} onClick={() => send('google', {})}>
+                <Button variant="outline" className="googleAuth" disabled={busy || !!blocked} onClick={() => send('google', {})}>
+                  <Image src="/google-g.svg" alt="" width={20} height={20} unoptimized />
                   Continue with Google <ArrowRight />
                 </Button>
                 <small className="text-center">or use your email</small>

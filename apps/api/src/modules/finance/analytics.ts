@@ -68,7 +68,8 @@ export async function capacity(tx: DB, a: Actor, purchase = 0n) {
   );
   const horizon = n ? end! : plus(now, 30);
   const rules = await tx.recurringRule.findMany({
-    where: { ownerId, type: 'EXPENSE', status: 'ACTIVE' },
+    // Pausing stops future generation. An existing unpaid bill still reduces capacity.
+    where: { ownerId, type: 'EXPENSE', status: { in: ['ACTIVE', 'PAUSED'] } },
     include: {
       occurrences: { where: { status: { in: ['DUE', 'PLANNED'] }, dueDate: { lt: new Date(horizon) } } },
     },

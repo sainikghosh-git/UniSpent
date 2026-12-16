@@ -160,3 +160,25 @@ test('preference navigation, opt-in tones and invalidating stale report previews
   await page.getByText('Preview report').click();
   await expect(page.getByText('Daily summary · CSV')).toBeVisible();
 });
+
+test('Google button has a local decorative mark on both auth forms', async ({ page }) => {
+  await page.route('**/api/v1/me', route => route.fulfill({ status: 401, json: { success: false },
+    headers: { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' } }));
+  for (const [width, dark] of [[320, true], [1280, false]] as const) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const path of ['/login', '/signup']) {
+      await page.goto(path);
+      const button = page.getByRole('button', { name: 'Continue with Google', exact: true });
+      await expect(button).toBeEnabled();
+      await page.evaluate(value => document.documentElement.classList.toggle('dark', value), dark);
+      const icon = button.locator('img[src="/google-g.svg"]');
+      await expect(icon).toHaveAttribute('alt', '');
+      await icon.evaluate((img: HTMLImageElement) => img.decode());
+      const b = (await button.boundingBox())!, i = (await icon.boundingBox())!;
+      expect(i.width).toBe(20);
+      expect(i.height).toBe(20);
+      expect(Math.abs(i.y+10-b.y-b.height/2)).toBeLessThan(1);
+      expect(b.x+b.width).toBeLessThanOrEqual(width);
+    }
+  }
+});
