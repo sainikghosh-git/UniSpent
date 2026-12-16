@@ -1,360 +1,253 @@
+<p align="center"><img src="assets/branding/logos/logo-transparent.png" alt="UniSpent logo" width="220"></p>
+
 # UniSpent
 
-![UniSpent logo](assets/branding/logos/logo-white.png)
+**Student life. Smarter spending. Make your pocket money last.**
 
-> **Student life. Smarter spending.**
+UniSpent is a student-first personal finance platform for Indian college students. It tracks allowance, expenses, income, budgets, savings goals and shared bills — without connecting to a bank account and without processing real payments. You record money you actually have; UniSpent keeps the ledger honest and shows what is safe to spend today.
 
-UniSpent is a free, mobile-first personal finance platform built specifically for Indian college students. It helps students track daily spending, stretch their pocket money across irregular allowance cycles, plan budgets with a clear "safe to spend today" number, save towards goals, and split shared expenses with friends — without connecting a bank account or moving any real money.
+> Status: implemented full-stack application, verified in development. Live external-provider acceptance (email delivery, Google account linking) and production launch steps are still pending — see [Current status](#current-status-and-roadmap).
 
-**Development status** · [Web and backend verification](docs/frontend/WEB_HANDOFF.md) covers local development. Live authentication, provider acceptance, staging and release approvals remain open.
+## Contents
 
-![Node.js](https://img.shields.io/badge/Node.js-26.15.0%20LTS-339933) ![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1) ![Prisma](https://img.shields.io/badge/Prisma-7.10.1-2D3748) ![Neon](https://img.shields.io/badge/Neon-PostgreSQL%20%7C%20Auth%20%7C%20Storage-00E48C)
-
-## Table of contents
-
-- [Problem statement](#problem-statement)
-- [Proposed solution](#proposed-solution)
-- [Key features](#key-features)
-- [Technical highlights](#technical-highlights)
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
 - [Technology stack](#technology-stack)
-- [System architecture](#system-architecture)
-- [Database architecture](#database-architecture)
-- [Project structure](#project-structure)
-- [API documentation](#api-documentation)
-- [Getting started](#getting-started)
+- [Architecture](#architecture)
+- [Database and financial integrity](#database-and-financial-integrity)
+- [Repository structure](#repository-structure)
+- [Local setup](#local-installation-and-setup)
 - [Environment variables](#environment-variables)
-- [Testing and quality assurance](#testing-and-quality-assurance)
+- [API documentation](#api-documentation)
+- [Testing](#testing-and-quality-assurance)
 - [Security and privacy](#security-and-privacy)
-- [Development status and roadmap](#development-status-and-roadmap)
-- [My role and contribution](#my-role-and-contribution)
-- [Project documentation](#project-documentation)
-- [License and project information](#license-and-project-information)
+- [Current status and roadmap](#current-status-and-roadmap)
+- [Documentation](#additional-documentation)
+- [Author](#author-and-contribution)
+- [License](#license)
 
-## Problem statement
+## Overview
 
-College students typically receive pocket money or family support on irregular cycles, spend in many small UPI and cash transactions, and share rent, food, and outings with friends. Common problems include:
+**Who it is for:** students living on a monthly allowance — day scholars, hostellers and PG residents.
 
-- **Pocket money runs out before month-end.** There is no clear answer to "how much can I safely spend today?"
-- **Small daily expenses are hard to track.** Canteen meals, auto rides, and recharges add up invisibly.
-- **Budgeting feels complex.** Generic finance apps assume salaries, bank linking, and long-term planning — not student allowances.
-- **Shared expenses cause confusion.** Who paid, who owes whom, and who has actually settled are tracked in group chats.
-- **Savings are inconsistent.** Without a simple reserve-and-release habit tied to real balances, goals rarely survive the month.
-- **Privacy matters.** Students are reluctant to connect bank accounts or share financial data with ad-supported apps.
+**Why it exists:** pocket money rarely survives the month. Small daily spends (chai, canteen, metro top-ups) are invisible until the balance runs out. UniSpent makes that money visible: it reserves savings and upcoming commitments first, then divides what is left across the remaining days of the allowance cycle.
 
-## Proposed solution
+**What it solves**
 
-UniSpent is designed around the student allowance cycle rather than a salary month:
+- "Where did my allowance go?" — every expense and income, captured in seconds.
+- "Can I afford this today?" — a daily safe-to-spend figure, not just a wallet balance.
+- "Who owes whom?" — consent-based shared expenses with partial settlements.
+- "Am I on track to save?" — savings goals with reserved money kept separate from spendable cash.
 
-- **Log spending in seconds** — manually, by natural-language text (English/Hindi/Hinglish), or by scanning receipts and UPI screenshots, always with a human review step before anything is saved.
-- **Know your safe-to-spend** — a transparent calculation (`available = balance − fixed commitments − reserved savings − obligations`) divided by the days left in your cycle, with shortfall explained rather than hidden.
-- **Budget by category and overall**, with threshold alerts and an affordability simulator that never mutates data.
-- **Save deliberately** — reserve funds from real wallet balances without double-counting, then release them when needed.
-- **Split expenses fairly** — equal, exact, percentage, or custom splits computed in integer paise, with explicit consent before anyone's private ledger is touched, plus partial settlements.
-- **Privacy first** — no bank connections, no payment processing, no real money movement, private receipt storage, and a privacy mode that masks amounts everywhere (exports always require an explicit action).
+**How it differs from a basic expense tracker:** a double-entry ledger underneath (not a running total), budgets derived from allowance cycles, reserved savings, forecasts, recurring expenses, split expenses and receipt/screenshot scanning — in one private, per-account workspace.
 
-UniSpent differs from conventional expense trackers by combining allowance-aware budgeting, a proper double-entry ledger, consent-based shared expenses, and India-specific inputs (INR integer paise, UPI screenshot scanning, Hindi/Hinglish entry) in one student-focused system.
+## Screenshots
 
-## Key features
+Captured from the running development application. All amounts shown are fictional demo data.
 
-All 26 approved feature groups (F01–F26) are specified in the [PRD](PRD.md). Status below reflects actual repository evidence: **Implemented (backend)** = code merged with development-database tests; **Partially verified** = implemented, live-provider/final verification pending; **Planned** = frontend or provider configuration not yet done.
-
-### Financial management
-| Feature | Status |
+| Landing page | Interactive demo (fictional data) |
 |---|---|
-| Expense / income tracking with edit, reversal, search, filters, pagination | Implemented (backend) |
-| Wallets (cash, manually-tracked bank, stored-value) with opening balances and transfers | Implemented (backend) |
-| Refunds linked to original expenses, capped cumulatively; reversals as compensating entries | Implemented (backend) |
-| Category management (defaults, custom icons/colors, archive preserves history) | Implemented (backend) |
+| ![UniSpent landing page](docs/screenshots/landing.jpg) | ![UniSpent interactive demo](docs/screenshots/demo-dashboard.jpg) |
 
-### Smart financial planning
-| Feature | Status |
+| Features | Sign in |
 |---|---|
-| Flexible allowance cycles (weekly/monthly/custom/irregular, expected vs received, carryover) | Implemented (backend) |
-| Smart budgets (overall + per-category) with alerts | Implemented (backend) |
-| Safe-to-spend per day after commitments, reservations, and obligations | Implemented (backend) |
-| Savings goals with reserve/release from real balances | Implemented (backend) |
-| Spending forecasts (explainable pace-based estimate, insufficient-history state) | Partially verified |
-| Affordability calculator (what-if simulation, no mutation) | Implemented (backend) |
-| Recurring expenses (rules, occurrences, pause/skip/confirm, idempotent posting) | Implemented (backend), worker verification ongoing |
+| ![UniSpent features](docs/screenshots/features.jpg) | ![UniSpent sign-in](docs/screenshots/login.jpg) |
+
+| How it works |
+|---|
+| ![How UniSpent works](docs/screenshots/how-it-works.jpg) |
+
+## Features
+
+UniSpent implements 26 approved feature groups (F01–F26) and 107 API operations. Highlights:
+
+### Financial tracking
+Expenses and income, multiple wallets with opening balances, wallet-to-wallet transfers, refunds and reversals, custom categories, search/filtering and full transaction history with revisions.
+
+### Budgeting and planning
+Allowance cycles, Smart Budgets, a daily safe-to-spend calculation, per-category limits, spending forecasts, an affordability check, and recurring expenses — so upcoming commitments are accounted for before daily spending.
+
+### Analytics — ten dashboard visualizations
+1. Category doughnut chart 2. Daily spending bars 3. Trend line 4. Income vs expense 5. Budget progress bars 6. Savings progress 7. Calendar heatmap 8. Forecast chart 9. Wallet distribution 10. Shared-expense summaries. All render real account data with tooltips, privacy mode and light/dark themes.
+
+### Savings and Visual Wishlist Goals
+Savings targets with reserved funds, product photos and shopping screenshots stored privately, optional OCR-assisted price suggestions, optional saved shopping links, progress and estimated completion. Saving is always confirmed manually — there is no automatic price tracking or retailer scraping.
+
+### Smart entry
+Manual entry; local receipt OCR and UPI-screenshot scanning (processed in the browser); review-and-confirm before anything is saved; duplicate detection and failed-payment handling. AI Smart Entry uses a provider-independent server adapter with a local parsing fallback — see [docs/backend/AI_SMART_SCAN.md](docs/backend/AI_SMART_SCAN.md) for what still needs a provider.
 
 ### Social finance
-| Feature | Status |
-|---|---|
-| Friends and groups with invitations, acceptance/decline, roles | Implemented (backend) |
-| Shared bills: equal, exact, percentage, and custom splits in paise | Implemented (backend) |
-| Consent-based posting (nobody's private ledger changes without acceptance) | Implemented (backend) |
-| Partial settlements with payer/receiver confirmation, dispute and reversal states | Implemented (backend) |
+Friends, groups and shared expenses with equal, exact, percentage and custom splits. Participants must consent before a split affects their ledger; partial settlements and outstanding balances are tracked.
 
-### Intelligent expense tracking
-| Feature | Status |
-|---|---|
-| Natural-language entry (English, Hindi, Hinglish) producing reviewable candidates | Partially verified (local parsing; live LLM provider pending) |
-| Smart Scan: receipt/UPI screenshot/PDF OCR-first pipeline with duplicate flags | Partially verified (OCR + draft flow tested on dev; live LLM pending) |
-| User-reviewed entry — AI only proposes data, never commits | Implemented (backend) |
+### Account and personalization
+Email/password and Google sign-in via Neon Auth, email verification, password recovery, persistent sessions, student onboarding, dark mode, privacy mode (amounts hidden), notification preferences and optional interaction sounds. Live acceptance still pending: Brevo email delivery, Google account linking and password-reset session revocation (see roadmap).
 
-### Analytics and reporting
-| Feature | Status |
-|---|---|
-| Income vs expense, category breakdown, trends, calendar data for charts | Implemented (backend data endpoints) |
-| Weekly summaries and calendar aggregates | Partially verified |
-| PDF/CSV exports with server-side totals and safe CSV escaping | Implemented (backend), final verification pending |
-
-The frontend dashboard renders 10 mandatory visualizations on the main `/app` Dashboard: category doughnut, daily spending bars, trend area/line, income vs expense, budget progress, savings progress, calendar heatmap, forecast with confidence band, wallet distribution, and outstanding shared expenses — all with real data, filters, tooltips, privacy mode, light/dark themes, and tabular fallbacks.
-
-### Account and privacy
-| Feature | Status |
-|---|---|
-| Email/password authentication + email verification | Partially verified (live inbox acceptance pending) |
-| Google OAuth | Partially verified (challenge/redirect verified; live consent pending) |
-| Private receipt storage with authorized, expiring signed access | Implemented (backend), dev-verified |
-| Preferences, notifications (in-app), weekly recaps | Implemented (backend), verification ongoing |
-| Privacy mode | Masks amounts and charts in read views. Edits and exports can reveal amounts. |
-| Account export and deletion workflows | Partially verified |
-
-The web workspace includes the public site, fictional demo, account UI, restricted admin page and offline fallback.
-
-## Technical highlights
-
-UniSpent is technically substantial because money correctness is treated as a first-class engineering problem:
-
-- **Double-entry ledger.** Every financial event posts balanced journals (≥2 postings summing to exactly zero) across per-owner ledger accounts; corrections append reversals instead of editing history.
-- **Integer-paise accounting.** All money is integer paise end-to-end (API decimal strings, `BigInt` internally) — no floating-point drift.
-- **Atomic PostgreSQL transactions.** Journal, projection, outbox event, and idempotency record commit together; batch saves never partially persist.
-- **Database-enforced balancing.** Deferred checks guarantee no unbalanced entry can commit, even bypassing service validation.
-- **Idempotency.** Financial mutations require an `Idempotency-Key`; same key + same body replays the prior result, same key + different body returns `409`.
-- **Concurrency safety.** Stable lock ordering, optimistic versions, and bounded serializable retries protect concurrent transfers, settlements, and reservations.
-- **Refund/reversal semantics.** Refunds are capped by the original expense and reduce category spend (never income); edits after settlement require revision/dispute workflows.
-- **Cross-user isolation.** Every object is scoped to its owner or an authorized group relation; unauthorized access returns `404`.
-- **Least-privilege database roles.** Separate migration/runtime/worker roles; runtime cannot run DDL; app schema `unispent` is private with the generated Data API disabled.
-- **Consent-based shared accounting.** A shared expense never posts to another user's ledger until they explicitly accept their share.
-
-### Worked examples
-
-**Shared expense (₹1,200 split 4 ways equally).** The payer's ledger posts: personal expense ₹300 + receivable ₹900 (debit), wallet ₹1,200 (credit) — consumption ₹300, cash outflow ₹1,200. Each other participant, on acceptance: expense ₹300 (debit), payable ₹300 (credit), cash unchanged. Settlements later clear receivable/payable without counting as income or new expense.
-
-**Safe-to-spend.** Balance ₹5,800 − fixed commitments ₹1,500 − reserved savings ₹500 − obligations ₹0 = ₹3,800 over 15 remaining days → **₹253.33/day** (floor to paise). With ₹300 outstanding obligations: ₹233.33/day. Expired cycles return an explicit `needs_setup` state instead of inventing a number.
+### Reports and experience
+PDF and CSV exports, a Notification Centre, Help & Feedback, mobile-first responsive design, an installable PWA with an offline application shell (no offline financial writes), scroll animations and smooth transitions that respect reduced-motion preferences.
 
 ## Technology stack
 
-| Area | Technology (versions as configured) |
+| Layer | Technology |
 |---|---|
-| Backend | Node.js 26.15.0 LTS, Express 5.3.0, TypeScript 7.0.2 (strict) |
-| Database & ORM | PostgreSQL (Neon, 18.x dev branch), Prisma 7.10.1 + `@prisma/adapter-pg`, `pg` 8.23.1 |
-| Authentication | Neon Auth (Better Auth under the hood): email/password + mandatory verification, Google OAuth, EdDSA JWT via JWKS |
-| Validation | Zod 4.6.7 (shared schemas in `packages/shared` / `packages/validation`) |
-| Security | Helmet, CORS allowlist, rate limiting, Pino redacted logging, `jose` JWT verification |
-| Object storage | Neon Storage (S3-compatible, private bucket, signed URLs) |
-| Email | Brevo SMTP (provider configuration; live delivery acceptance pending) |
-| Testing | Vitest 5.1.2, Supertest-style HTTP tests against real PostgreSQL, Postman collections |
-| API documentation | OpenAPI 3.1 (`contracts/openapi.yaml`), Postman (`contracts/postman/`) |
-| CI/CD | GitHub Actions (`.github/workflows/ci.yml`) |
-| AI/OCR | Tesseract.js + PDF.js (local-first), provider-independent LLM adapter (provider selection pending) |
-| **Frontend** | Next.js App Router, React, Tailwind CSS, shadcn/ui, Recharts, Motion, Lucide, PWA |
-| **Planned deployment** | Render (backend + worker), Vercel (frontend) |
+| Frontend | Next.js 16.5.2, React 19.3.1, TypeScript, Tailwind CSS, shadcn/ui (Radix), Lucide icons, Motion, Recharts |
+| Frontend data/forms | TanStack Query, React Hook Form, Zod 4.6.7 |
+| OCR | Tesseract.js (local, in-browser), PDF.js |
+| Backend | Node.js ≥ 26.15.0, Express 5.3.0, TypeScript (strict), Zod |
+| Database | Neon PostgreSQL via Prisma 7.10.1 (`@prisma/adapter-pg`, `pg`) |
+| Auth & storage | Neon Auth (JWT/JWKS verified server-side), Neon private object storage |
+| Email | Brevo (REST notifications; SMTP configured in Neon Auth) |
+| Testing | Vitest, Node test runner, Playwright (browser tests), Postman collections |
+| Contracts/CI | OpenAPI 3 contract, GitHub Actions CI (`.github/workflows/ci.yml`) |
 
-## System architecture
+No deployment is claimed: hosting providers are a future decision, not part of this repository's current state.
+
+## Architecture
 
 ```mermaid
-flowchart TB
-    subgraph planned["Web workspace"]
-        FE["Responsive Web / PWA<br/>Next.js · React · Tailwind · shadcn/ui · Recharts"]
-    end
-    subgraph api["Custom Express API (implemented)"]
-        MW["Middleware: requestId · Helmet · CORS · rate limits<br/>authN/Zod validation · error envelope"]
-        SVC["Application services<br/>identity · ledger · wallets · planning<br/>social · AI drafts · reports"]
-        WRK["Background worker<br/>recurring · notifications/outbox · exports"]
-    end
-    subgraph neon["Neon infrastructure"]
-        PG[("PostgreSQL 18<br/>schema unispent · Prisma")]
-        AUTH["Neon Auth<br/>email · Google OAuth · JWKS"]
-        STO["Private object storage<br/>receipts (signed URLs)"]
-    end
-    MAIL["Brevo SMTP<br/>(delivery acceptance pending)"]
-    AI["Configurable AI provider<br/>(local OCR first; LLM pending)"]
-    FE -->|"REST /api/v1 + Bearer JWT"| MW
-    MW --> SVC
-    SVC --> PG
-    SVC --> AUTH
-    SVC --> STO
-    SVC --> AI
-    WRK --> PG
-    AUTH -.->|"verification / reset mail"| MAIL
+flowchart LR
+  PWA[Browser / installable PWA] --> WEB[Next.js frontend<br/>apps/web]
+  WEB -->|HTTPS JSON, Neon Auth JWT| API[Express REST API<br/>apps/api]
+  WEB -.->|receipt / screenshot OCR, local| OCR[Tesseract.js]
+  API --> FIN[Financial services<br/>ledger, budgets, splits]
+  API --> PRISMA[Prisma]
+  PRISMA --> PG[(Neon PostgreSQL<br/>schema: unispent)]
+  API --> STORE[Neon private object storage<br/>receipts & goal images]
+  API -.-> BREVO[Brevo<br/>email notifications]
+  API -.-> AI[Optional AI provider<br/>adapter + local fallback]
 ```
 
-The backend is a **modular monolith**: a versioned Express API plus a separately runnable worker, sharing one PostgreSQL database. Request lifecycle: request ID → security headers/CORS/body limits → rate limiting → verified identity → Zod validation → scoped authorization → controller → transactional service → normalized envelope (`{success, data}` / `{success:false, error:{code,message,fields?}, requestId}`).
+The frontend never writes financial data directly: every mutation goes through the Express API, which validates with Zod, authorizes against the verified session subject, and writes atomically to PostgreSQL. The server is the authoritative source of financial truth; the browser is a presentation and capture layer.
 
-## Database architecture
+## Database and financial integrity
 
-Major domains in the Prisma schema (`apps/api/prisma/schema.prisma`, schema `unispent`): profiles/preferences, wallets, ledger accounts/entries/postings/balance projections, transactions/revisions, categories, allowance cycles/budgets, savings goals/contributions, recurring rules/occurrences, friendships/guest contacts/invitations, groups/members, shared expenses/splits/obligations, settlements/allocations, receipts, input drafts, notifications/outbox, AI usage, idempotency keys, audit events, feedback, export/deletion jobs.
+- **Double-entry ledger:** every transaction posts balanced debit/credit `LedgerPosting`s to ledger accounts (`LedgerAccount`, `LedgerEntry`, `LedgerPosting`, `BalanceProjection`).
+- **Integer paise:** all money is integer paise (₹1 = 100) using `BigInt` — no floating-point drift.
+- **Atomic & idempotent:** financial writes run in database transactions with `IdempotencyKey` records, so retries never double-post.
+- **Transfers, refunds, reversals** are first-class ledger operations, not edits to past amounts.
+- **Savings reservations** (`SavingsGoal`, `SavingsContribution`) earmark money without spending it.
+- **Isolation:** every financial row belongs to a stable verified user subject; cross-account access is denied and tested.
 
-```mermaid
-erDiagram
-    Profile ||--o{ Wallet : owns
-    Profile ||--o{ Transaction : owns
-    Profile ||--o{ Category : defines
-    Profile ||--o{ AllowanceCycle : plans
-    AllowanceCycle ||--o{ Budget : contains
-    Profile ||--o{ SavingsGoal : owns
-    SavingsGoal ||--o{ SavingsContribution : receives
-    Wallet ||--o{ Transaction : funds
-    Wallet ||--o{ SavingsContribution : reserves_from
-    Profile ||--o{ RecurringRule : schedules
-    RecurringRule ||--o{ RecurringOccurrence : generates
-    Profile ||--o{ Group : creates
-    Group ||--o{ GroupMember : has
-    Group ||--o{ SharedExpense : contains
-    SharedExpense ||--o{ ExpenseSplit : divides_into
-    ExpenseSplit ||--o{ Obligation : creates
-    Settlement ||--o{ SettlementAllocation : settles
-    Obligation ||--o{ SettlementAllocation : cleared_by
-    Profile ||--o{ Receipt : stores
-    Profile ||--o{ Notification : receives
-    LedgerEntry ||--o{ LedgerPosting : contains
-    LedgerAccount ||--o{ LedgerPosting : posted_to
-```
+Example — opening wallet balance ₹5,000; recorded expense ₹250 → wallet balance **₹4,750**. If ₹500 of that is reserved for a goal, the **available** balance is **₹4,250**. Reserved savings still belongs to the student; it is simply not safe to spend, which is exactly what the daily safe-to-spend figure reflects.
 
-Integrity rules: composite foreign keys prevent cross-owner associations, postings are immutable (corrections are compensating entries), shares must sum exactly to the shared total in paise, and settlement allocations are bounded by outstanding obligations under lock. See [Database design](docs/database/DATABASE_DESIGN.md) and [Financial rules](docs/database/FINANCIAL_RULES.md).
+Core models (of ~30 in `apps/api/prisma/schema.prisma`): `Profile`, `Preference`, `Wallet`, `Category`, `LedgerAccount/Entry/Posting`, `BalanceProjection`, `Transaction`, `TransactionRevision`, `AllowanceCycle`, `Budget`, `SavingsGoal`, `RecurringRule/Occurrence`, `Receipt`, `Notification`, `IdempotencyKey`, `AuditEvent`, `ExportJob`, `Feedback`, `DeletionJob`.
 
-## Project structure
+## Repository structure
 
 ```
-UniSpent/
-├── apps/
-│   ├── api/                  # Express/TypeScript backend (Prisma schema, migrations, modules, worker)
-│   └── web/                  # Next.js App Router web workspace
-├── packages/
-│   ├── shared/               # Shared Zod schemas and types
-│   └── validation/           # Request validation schemas per resource
-├── contracts/
-│   ├── openapi.yaml          # OpenAPI 3.1 contract (107 operations, design-stage)
-│   └── postman/              # Postman collection + environment (starter, expanding)
-├── config/                   # Environment templates (api.env.example, web.env.example)
-├── tests/
-│   └── financial-vectors.json  # 83 approved financial test vectors (paise)
-├── assets/branding/          # Official logo (white/transparent) + design tokens
-├── docs/                     # PRD companions, architecture, progress, reports
-├── prompts/                  # Development/audit prompts for coding agents
-└── .github/workflows/        # CI (build, typecheck, audit, test)
+apps/api/            Express API, Prisma schema + migrations, Vitest tests
+apps/web/            Next.js frontend (marketing, demo, authenticated app, PWA)
+packages/shared/     Shared types/constants
+packages/validation/ Zod schemas shared by web and API
+contracts/           OpenAPI contract + auth contract + Postman collection
+tests/               83 financial test vectors (10 categories, JSON)
+config/              Sanitized environment templates (placeholders only)
+assets/branding/     Approved UniSpent logo assets
+docs/                PRD companion docs, handoffs, ADRs/decisions, reports
+.github/workflows/   CI
 ```
 
-## API documentation
+## Local installation and setup
 
-- **Base:** versioned REST under `/api/v1`; health/readiness at `/health` and `/ready`.
-- **Auth:** Bearer JWT issued by Neon Auth, verified server-side against JWKS (issuer, audience, expiry, EdDSA algorithm); financial actions require a verified email. Client-supplied user IDs are never trusted.
-- **Validation:** strict Zod schemas at every boundary; unknown fields rejected.
-- **Envelopes:** success `{success:true, data, pagination?}`; error `{success:false, error:{code,message,fields?}, requestId}` with documented status codes (400/401/403/404/409/413/415/422/429/500/503).
-- **Idempotency:** mutating financial endpoints require `Idempotency-Key`; safe retries replay the committed result.
-- **Contract:** [`contracts/openapi.yaml`](contracts/openapi.yaml) defines 107 application operations across System, Identity, Wallets, Categories, Transactions, Budgets (allowances), Analytics, Savings, Recurring, Smart Input, Social, Notifications, Reports, Support, and Admin tags — this is the approved design contract; implementation is in progress module-by-module and not every operation is yet verified live. See also [`contracts/postman/collection.json`](contracts/postman/collection.json) (starter collection, expanding with implementation phases).
-
-## Getting started
-
-**Prerequisites:** Node.js 26.15.0 LTS (Active LTS), npm 11.x, Git. You will need your own Neon development database — never point migrations at production.
+Prerequisites: Node.js 26.15.0+ (Active LTS line used by this project) and npm 11. No Docker required.
 
 ```bash
 git clone https://github.com/sainikghosh-git/UniSpent.git
 cd UniSpent
-npm install
-
-# Configure environment (placeholders only — fill with your own dev values)
-cp config/api.env.example .env.local
-
-# Generate the Prisma client
-npm run db:generate
-
-# Apply migrations to YOUR development database
-npm run db:migrate
-
-# Start the API (default port 4000)
-npm run dev
-
-# Verify
-curl http://localhost:4000/health
-curl http://localhost:4000/ready
+npm ci
 ```
 
-Useful scripts: `npm run build` (shared → validation → api), `npm run typecheck`, `npm run lint`, `npm test` (Vitest; most suites are opt-in via env flags such as `TEST_NEON_DB=1` against a reachable development database).
+1. **Environment:** copy the templates and fill in your own values (never commit real secrets):
+   - API: `cp config/api.env.example .env.local` (idempotent local file; keep out of Git)
+   - Web: see `config/web.env.example` for the `NEXT_PUBLIC_*` variables.
+2. **Database (Neon):** create a Neon PostgreSQL project/branch, put its pooled connection string in `DATABASE_URL` and the direct string in `MIGRATION_DATABASE_URL`.
+3. **Auth/storage:** configure Neon Auth (issuer/audience/JWKS URI) and Neon private storage per `config/api.env.example`; Brevo keys are optional until email acceptance.
+4. **Migrations & client:**
+   ```bash
+   npm run db:migrate   # applies prisma/migrations to your dev branch
+   npm run db:generate  # regenerates the Prisma client (also runs on postinstall)
+   ```
+5. **Backend:** `npm run dev` (root script delegates to `apps/api`, `tsx watch`) — default `http://localhost:4000`, check `GET /health` and `GET /ready`.
+6. **Frontend:** `npm run dev --workspace=@unispent/web` — `http://localhost:3000`. The interactive demo at `/demo` uses explicitly fictional data and needs no account.
 
-> Note on Prisma 7 in this repo: after `npm install`, re-run `npm run db:generate`. The generator output is configured to `apps/node_modules/@prisma/client` and generation may need to be run once after a fresh install.
+Development and production configuration are separate: production requires the approved retention/limits from the env templates and must never reuse development credentials.
 
 ## Environment variables
 
-Templates: [`config/api.env.example`](config/api.env.example) (backend) and [`config/web.env.example`](config/web.env.example) (frontend, planned). Never commit real values.
+Full annotated templates: [`config/api.env.example`](config/api.env.example) · [`config/web.env.example`](config/web.env.example) · [`config/.env.example`](config/.env.example). Placeholders only — obtain real values from your own Neon/Brevo consoles.
 
-| Variable | Purpose | Required |
-|---|---|---|
-| `NODE_ENV`, `PORT`, `APP_URL`, `API_BASE_URL`, `ALLOWED_ORIGINS` | Server/runtime settings | Dev defaults provided |
-| `DATABASE_URL` | Pooled Neon PostgreSQL URL (API runtime, least-privilege role) | **Yes** |
-| `MIGRATION_DATABASE_URL` / `DIRECT_URL` | Direct (non-pooled) URL for migrations (owns `unispent` schema) | **Yes** for migrations |
-| `WORKER_DATABASE_URL` | Reserved for a dedicated deployment role | Development worker uses the restricted pooled connection |
-| `NEON_AUTH_ISSUER`, `NEON_AUTH_AUDIENCE`, `NEON_AUTH_JWKS_URI` | Neon Auth JWT verification | **Yes** |
-| `NEON_PROJECT_ID`, `AUTH_MODE=neon` | Project/auth configuration | Project ID optional |
-| `NEON_STORAGE_BUCKET`, `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_ACCESS_KEY_ID`, `NEON_STORAGE_SECRET_ACCESS_KEY`, `NEON_STORAGE_REGION`, `NEON_STORAGE_READ_ID`, `NEON_STORAGE_READ_SECRET`, `RECEIPT_HMAC_KEY` | Private receipt storage (S3-compatible, server-only credentials) | Optional until storage phase |
-| `BREVO_API_KEY`, `EMAIL_FROM` | Opt-in application email. Auth SMTP stays in Neon | Optional until live acceptance |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (via Neon Auth) | Optional |
-| `AI_ENABLED`, `AI_ENDPOINT`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, limits | Provider-independent AI adapter (disabled by default) | Optional |
-| `LOG_LEVEL`, `SENTRY_DSN`, push/VAPID keys | Logging, monitoring, push | Optional |
+| Variable | Purpose | Required | Scope |
+|---|---|---|---|
+| `DATABASE_URL` | Pooled Neon PostgreSQL URL for the API | Yes | Server only |
+| `MIGRATION_DATABASE_URL` / `WORKER_DATABASE_URL` | Direct connection for migrations/worker | Yes | Server only |
+| `NEON_AUTH_ISSUER`, `NEON_AUTH_AUDIENCE`, `NEON_AUTH_JWKS_URI` | Verify Neon Auth session JWTs | Yes | Server only |
+| `NEON_STORAGE_*`, `NEON_STORAGE_BUCKET` | Private receipt/goal-image storage | For uploads | Server only |
+| `RECEIPT_HMAC_KEY` | Key for private scan fingerprints (≥32 chars) | For scanning | Server only |
+| `BREVO_API_KEY`, `EMAIL_FROM` | Email notifications | Optional | Server only |
+| `AI_ENABLED`, `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` | Optional AI Smart Entry adapter | Optional | Server only |
+| `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_APP_URL` | Web → API base URL | Yes (web) | Client-safe |
+| `PORT`, `NODE_ENV`, `LOG_LEVEL` | Runtime configuration | Defaults exist | Server only |
 
-Configure secrets in ignored local env files (e.g. `.env.local`, mode `0600`) or your platform secret manager — never in Git, prompts, logs, or browser bundles (`NEXT_PUBLIC_*` must never contain secrets).
+## API documentation
+
+- Base URL (local): `http://localhost:4000/api/v1`
+- Contract: [`contracts/openapi.yaml`](contracts/openapi.yaml) — **107 operations**, the authoritative design contract.
+- Postman: [`contracts/postman/`](contracts/postman/) (collection + sanitized environment).
+- Coverage/integration map: [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md) and [`docs/frontend/API_MAP.md`](docs/frontend/API_MAP.md).
+
+Conventions: JSON REST; success/error response envelopes; Zod-validated requests and responses; Bearer JWT from Neon Auth on authenticated routes; stable error codes (e.g. `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`).
 
 ## Testing and quality assurance
 
-Strategy ([testing plan](docs/testing/TESTING_PLAN.md)): Vitest unit tests, HTTP/integration tests against **real PostgreSQL** (Neon development branch), Postman smoke collections, and Playwright later for the frontend. No all-mock database shortcuts for financial logic.
+```bash
+npm test                          # API Vitest suite (incl. 83 financial vectors)
+npm run typecheck --workspaces    # strict TypeScript, all workspaces
+npm run lint --workspaces
+npm run build                     # shared + validation + API
+npm --workspace=@unispent/web run test:browser   # Playwright browser tests
+npm audit --audit-level=high
+```
 
-Recorded results (see [PROGRESS](docs/PROGRESS.md) for exact commands):
-
-- Foundation: build/lint/typecheck pass; health tests 3/3; live `/ready` verified against Neon.
-- Identity: `npm test` passed 12 cases (5 opt-in skipped); `TEST_NEON_DB=1` passed 12 against real PostgreSQL (concurrent bootstrap, isolation, conflicts, onboarding replay); one live-auth suite passed (readiness, denied flows, Google redirect).
-- Finance/planning/social: filtered development suites passed on real PostgreSQL covering double-entry invariants, concurrent reservations and settlements, refund caps, rollback, duplicate detection, private-storage denial/expiry, and draft confirmation.
-- [Verification evidence](docs/BACKEND_HANDOFF.md) covers 83 financial vectors and 107 application operations. The Postman ledger walkthrough uses fixture identities on development PostgreSQL.
-- `npm audit` currently reports **0 dependency vulnerabilities** (dependency-tree result only; not a claim about application security).
-
-Not yet complete: full live auth acceptance (real inbox delivery, OAuth consent/linking), live LLM benchmarking, staging restore drills, and native Postman execution.
+Evidence recorded during development (see [`docs/PROGRESS.md`](docs/PROGRESS.md)): financial regression vectors pass against the ledger rules; live `/health` and `/ready` were verified against the Neon development branch; browser flows (landing, demo, auth pages, dashboard states) were exercised in a real browser. Tests executed for the current checkpoint are reported in the commit/PR description — nothing here should be read as a production-readiness claim.
 
 ## Security and privacy
 
-- **Mandatory email verification** before financial actions; verified session/JWT checks (signature, issuer, audience, expiry, algorithm) on every request; revocation checked for sensitive operations.
-- **Authorization:** every object scoped to its owner or authorized group relation; deny-by-default; `404` for unauthorized objects (no existence leaks).
-- **Least-privilege data access:** separate migration/runtime/worker roles, private `unispent` schema, generated Data API disabled, parameterized SQL only.
-- **Private receipts:** optional originals in a private bucket, generated keys, upload/download authorized per-owner, short-lived signed URLs, malware/size/MIME limits.
-- **Input & abuse controls:** Zod everywhere, strict unknown-field rejection, body/size limits, per-IP/account rate limits, Helmet/CORS/CSRF-ready configuration.
-- **Redacted logging:** Pino logs never contain amounts, notes, receipt content, tokens, or signed URLs.
-- **Secrets:** placeholders in templates only; real credentials live in ignored local files/secret managers.
+- Neon Auth sessions verified server-side via JWKS; the user subject comes from verified claims, never from request bodies.
+- Zod validation at every boundary; parameterized SQL through Prisma; least-privilege database roles.
+- Receipts and Wishlist images live in private storage; access is authorized per account (cross-user isolation is tested).
+- Rate limiting, Helmet/CORS hardening, redacted structured logging, and safe error envelopes (no internals or secrets leaked).
+- Privacy mode hides amounts on screen; private responses are never cached by the PWA.
+- Secrets live only in ignored local env files; the repository contains placeholders only. No certifications or compliance claims are made.
 
-UniSpent **does not connect to bank accounts, initiate payments, scrape SMS/notifications, or move real money**. It is a manual-tracking and shared-expense bookkeeping tool. No legal-compliance or security certification is claimed; privacy/DPDP and age-eligibility policies require owner/legal review before any public launch.
+## Current status and roadmap
 
-## Development status and roadmap
+**Implemented & verified in development:** full-stack application (marketing site, demo, onboarding, wallets/ledger, budgets, savings goals, splits/settlements, notifications, exports, PWA shell), persistence on Neon, account isolation, CI workflow.
 
-| Area | Status |
-|---|---|
-| Infrastructure (Neon dev branch, roles, TLS) | ✅ Verified |
-| Backend foundation (scaffold, config, logging, CI) | ✅ Complete |
-| Identity backend (profiles, onboarding, categories, sessions) | Implemented — live acceptance pending |
-| Financial core (ledger, wallets, transactions, refunds) | Implemented — final verification ongoing |
-| Planning (allowances, budgets, savings, forecast, recurring) | Implemented — verification ongoing |
-| Social (friends, groups, splits, settlements) | Implemented — verification ongoing |
-| Intelligent input (Smart Entry, Smart Scan/OCR drafts) | Partial — live LLM provider pending |
-| Notifications, reports/exports, admin/support backend | Implemented — verification ongoing |
-| Frontend (Next.js/PWA, 10 dashboard visualizations) | Development testing · external acceptance pending |
-| Deployment (Render/Vercel) | ⏳ Planned — not deployed |
+**Pending owner/external acceptance:**
 
-See the [web handoff](docs/frontend/WEB_HANDOFF.md) for workspace commands, browser tests and outstanding gates.
+- Live Brevo email delivery (verification + password reset) in a real inbox
+- Google OAuth account linking/consent acceptance
+- Password-reset session-revocation acceptance
+- Confirmation of the original financial account
+- Physical-device testing (mobile layouts, PWA install, camera/screenshot flows)
+- Production data-retention, scheduling and recovery testing
+- Production deployment decision (hosting/costs) — not deployed today
 
-## My role and contribution
+## Additional documentation
 
-**Author: Sainik Ghosh** — project creator and developer responsible for product conception, requirements engineering, architecture decisions, financial rules and product workflows, technology selection, infrastructure configuration, AI-assisted implementation, testing oversight, UI/UX direction, and development coordination. Implementation was produced with AI coding assistants under my direction and review; architecture, financial correctness, and verification decisions are mine.
+- [Product Requirements (PRD)](PRD.md) · [Decisions](docs/DECISIONS.md) · [Progress](docs/PROGRESS.md)
+- [Backend handoff](docs/BACKEND_HANDOFF.md) · [Frontend handoff](docs/frontend/WEB_HANDOFF.md) · [Frontend API map](docs/frontend/API_MAP.md)
+- [Persistence acceptance](docs/PERSISTENCE_ACCEPTANCE.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+- [Financial rules](docs/database/FINANCIAL_RULES.md) · [Database design](docs/database/DATABASE_DESIGN.md)
+- [Security & privacy](docs/security/SECURITY_PRIVACY.md) · [Testing plan](docs/testing/TESTING_PLAN.md) · [Deployment runbook](docs/deployment/DEPLOYMENT_RUNBOOK.md)
+- [Engineering blueprint](docs/architecture/ENGINEERING_BLUEPRINT.md) · [API coverage](docs/API_COVERAGE.md)
 
-## Project documentation
+## Author and contribution
 
-- [PRD](PRD.md) · [Decisions](docs/DECISIONS.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Progress](docs/PROGRESS.md)
-- [Backend handoff](docs/BACKEND_HANDOFF.md) · [Neon compatibility](docs/NEON_COMPATIBILITY_REPORT.md) · [Phase 2 identity](docs/PHASE_2_IDENTITY.md)
-- Architecture: [engineering blueprint](docs/architecture/ENGINEERING_BLUEPRINT.md) · [backend plan](docs/backend/BACKEND_PLAN.md) · [database design](docs/database/DATABASE_DESIGN.md) · [financial rules](docs/database/FINANCIAL_RULES.md)
-- [AI & Smart Scan](docs/backend/AI_SMART_SCAN.md) · [Security & privacy](docs/security/SECURITY_PRIVACY.md) · [Testing plan](docs/testing/TESTING_PLAN.md) · [Deployment runbook](docs/deployment/DEPLOYMENT_RUNBOOK.md) · [Frontend plan](docs/frontend/FRONTEND_PLAN.md)
-- Contracts: [OpenAPI](contracts/openapi.yaml) · [Postman collection](contracts/postman/collection.json)
+**Sainik Ghosh** — product conception, requirements definition, architecture decisions, feature planning, AI-assisted implementation, UI/UX direction, testing and iterative refinement. Development was AI-assisted; code was reviewed and verified through builds, tests and live browser checks rather than authored entirely by hand.
 
-## License and project information
+GitHub: <https://github.com/sainikghosh-git>
 
-No license file is currently included; all rights are reserved by the author pending an explicit license decision. Repository visibility and publishing decisions are recorded in [DECISIONS](docs/DECISIONS.md).
+## License
 
----
-
-*UniSpent — Student life. Smarter spending. Free for students, INR-first, no bank connection required.*
+No license has been selected for this repository yet. All rights are reserved by the author unless a `LICENSE` file is added later.

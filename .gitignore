@@ -60,3 +60,20 @@ UniSpent_Master_PRD.md
 
 # Recovery archive (already restored)
 UniSpent_Contract_Recovery.zip
+
+# Local artifacts / privacy
+out/
+.vercel/
+test-results/
+playwright-report/
+playwright/.auth/
+*.trace
+*.dump
+*.sql.dump
+*.backup
+*receipt*local*
+.env.*.local
+!.env.example
+!config/*.example
+apps/web/next-env.d.ts
+apps/web/public/reader/
