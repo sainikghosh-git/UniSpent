@@ -51,3 +51,7 @@ Historical incident on the empty staging branch only: migration 202612160001_fin
 Verify staging Git SHA, clean builds and explicit protection first. Trigger the Render deployment and an authenticated Vercel Preview from that SHA. Inspect the actual build events, migration status and service readiness. Repeat anonymous and signed-in checks. Render auto-deploy is off. Do not assume a Git push deploys either service.
 
 For rollback redeploy the last known safe staging revisions as a protected Preview and a matching Render build. Never promote to production. If no safe pair is available, suspend access until corrected. Fix schema issues forward after inspection. Coordinate database recovery, identity state and object storage separately.
+
+## Follow-up verification
+
+Both dashboards still showed 74d5441 after the documentation push. See [operations, recovery and decision record](OPERATIONS_ACCEPTANCE.md) and [external acceptance](../testing/EXTERNAL_TESTER_GUIDE.md). No web or API redeploy was required for the standalone worker and scripts. The timer is inactive.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run UniSpent staging jobs independently of Render
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00 UTC
+Persistent=true
+AccuracySec=15s
+Unit=unispent-staging.service
+
+[Install]
+WantedBy=timers.target

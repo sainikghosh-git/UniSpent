@@ -1,14 +1,25 @@
 import { prisma } from './config/prisma';
 import { tick, deliver } from './modules/finance/jobs';
 import { getEnv } from './config/env';
+import { alerts, checkWorkerTarget, inspectJobs } from './jobs/operations';
+
 async function run() {
-  const u = new URL(getEnv().DATABASE_URL);
-  if (
-    u.hostname !== 'ep-royal-forest-bixbnngq-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
-    u.username !== 'unispent_api' ||
-    u.searchParams.get('sslmode') !== 'verify-full'
-  )
-    throw Error('Development only');
+  const env = getEnv();
+  checkWorkerTarget(env);
+  const checkOnly = process.argv.includes('--check');
+  if (!checkOnly && (env.NODE_ENV === 'staging' ? process.argv[2] !== '--run-staging' : process.argv.length !== 2))
+    throw Error('Explicit staging mode required');
+  if (!checkOnly) await processJobs();
+  const report = await inspectJobs(prisma);
+  console.info(JSON.stringify({ ...report, mailConfigured: !!(env.BREVO_API_KEY && env.EMAIL_FROM) }));
+  const flags = alerts(report, process.env);
+  if (flags.length) {
+    console.error('Worker alerts', flags.join(','));
+    process.exitCode = 1;
+  }
+}
+
+async function processJobs() {
   let cursor: string | undefined;
   for (;;) {
     const users: { id: string }[] = await prisma.profile.findMany({
@@ -22,6 +33,7 @@ async function run() {
       try {
         await tick(u.id);
       } catch {
+        console.error('Worker profile processing failed');
         process.exitCode = 1;
       }
     cursor = users.at(-1)!.id;
@@ -30,6 +42,7 @@ async function run() {
 }
 void run()
   .catch(() => {
+    console.error('Worker configuration, database or batch failure');
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

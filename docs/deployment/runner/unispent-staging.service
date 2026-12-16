@@ -1,0 +1,17 @@
+[Unit]
+Description=UniSpent staging jobs and reconciliation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=unispent-jobs
+WorkingDirectory=/opt/unispent-staging
+EnvironmentFile=/etc/unispent/staging-worker.env
+ExecStart=/usr/bin/node apps/api/dist/worker.js --run-staging
+TimeoutStartSec=10min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
