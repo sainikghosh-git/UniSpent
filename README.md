@@ -21,11 +21,20 @@
   <img src="https://img.shields.io/badge/Neon_PostgreSQL-Prisma_7.10.1-00E599?style=flat-square&logo=postgresql&logoColor=000000" alt="Neon PostgreSQL with Prisma 7.10.1">
 </p>
 
+<p align="center">
+  <a href="https://unispent-staging-git-staging-shoorveer.vercel.app"><strong>Live Staging Preview →</strong></a><br>
+  <sub>Private staging deployment under controlled testing — access authorization is required and public registration is currently restricted. Not a production release.</sub>
+</p>
+
 ---
 
 ## Overview
 
+### The problem
+
 Most students don't overspend in one big purchase — the money disappears in small daily amounts nobody tracks: chai, canteen lunch, a metro top-up. By the third week of the month, the allowance is gone and nobody knows why.
+
+### How UniSpent solves it
 
 UniSpent fixes that with one simple idea: **reserve first, then divide what's left.** Savings goals and upcoming commitments are set aside before daily spending, and the remainder is shown as a single honest number — *safe to spend today* — instead of a misleading wallet balance.
 
@@ -211,11 +220,24 @@ docs/                  PRD companions, handoffs, decisions, reports
 
 **Documentation** — [PRD](PRD.md) · [Backend handoff](docs/BACKEND_HANDOFF.md) · [Frontend handoff](docs/frontend/WEB_HANDOFF.md) · [API map](docs/frontend/API_MAP.md) · [API coverage](docs/API_COVERAGE.md) · [Financial rules](docs/database/FINANCIAL_RULES.md) · [Database design](docs/database/DATABASE_DESIGN.md) · [Security & privacy](docs/security/SECURITY_PRIVACY.md) · [Persistence acceptance](docs/PERSISTENCE_ACCEPTANCE.md) · [Deployment runbook](docs/deployment/DEPLOYMENT_RUNBOOK.md) · [Decisions](docs/DECISIONS.md)
 
-> **Status:** UniSpent is implemented and verified in development. Final owner acceptance and production-launch requirements — live Brevo delivery, Google account linking, physical-device testing, production hosting — are still pending. It is not deployed, and is not claimed production-ready.
+## Deployment status
 
-## Author
+UniSpent is implemented and verified in development, and a **private staging deployment is live** (link above): Next.js frontend on Vercel, Express API on Render, PostgreSQL on an isolated Neon staging branch — protected by Vercel Deployment Protection and a server-side staging access key. It is a controlled-testing preview, **not** a public production release.
+
+Details and exact configuration: [Staging deployment guide](https://github.com/sainikghosh-git/UniSpent/blob/staging/docs/deployment/STAGING_DEPLOYMENT.md) (on the `staging` branch).
+
+## Roadmap
+
+- Final owner acceptance on staging; live Brevo delivery and Google account linking sign-off
+- Physical-device testing and recovery drills
+- AI provider approval and activation (adapter + local fallback already implemented)
+- Production launch: dedicated hosting, retention/scheduling policies, monitoring sign-off
+
+## Developer information
 
 **Sainik Ghosh** — product conception and requirements, system architecture decisions, full-stack AI-assisted development, UI/UX direction, financial feature planning, testing and iterative refinement.
+
+Acknowledgements: built with AI-assisted development tools (OpenAI Codex, OpenCode) under the author's direction and verification; design references via Google Stitch and 21st.dev. All financial logic, architecture decisions and acceptance testing are the author's responsibility.
 
 GitHub: [@sainikghosh-git](https://github.com/sainikghosh-git)
 
