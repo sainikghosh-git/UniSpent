@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import monitor from './monitor/index.mjs';
+import inspector from './operations/index.mjs';
+
+function event(path, name, id = 'delivery') {
+  return new Request('https://fixture.invalid/'+path, {method:'POST',
+    headers:{'x-neon-trigger-invocation-id':id},
+    body:JSON.stringify({version:1,invocation_id:'delivery',trigger:{name,type:'schedule'},
+      data:{scheduled_at:'2026-12-16T11:50:00Z'}})});
+}
+for (const [handler,path,name] of [[monitor,'availability','unispent-availability'],[inspector,'inspect','unispent-inspect']]) {
+  test(path+' denies requests from other branches, ordinary requests and mismatched deliveries',async()=>{
+    process.env.NEON_BRANCH_ID='other';
+    assert.equal((await handler.fetch(event(path,name))).status,401);
+    process.env.NEON_BRANCH_ID='br-odd-salad-bitx6m07';
+    assert.equal((await handler.fetch(new Request('https://fixture.invalid/'+path))).status,401);
+    assert.equal((await handler.fetch(event(path,name,'different'))).status,403);
+    assert.equal((await handler.fetch(event(path,'another'))).status,403);
+  });
+}
+test('health monitor fails on access drift and connectivity loss without following redirects',async t=>{
+  let failure='';
+  const requests=t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    assert.equal(opts.redirect,'manual');
+    if (failure==='network') throw Error();
+    if (url.includes('vercel.app')) return Response.redirect(failure==='redirect'?'https://example.invalid':'https://vercel.com/login');
+    return new Response(null,{status:url.endsWith('/me') && failure!=='key'?403:200});
+  });
+  const run=async()=> (await monitor.fetch(event('availability','unispent-availability'))).status;
+  assert.equal(await run(),204);
+  for(failure of ['redirect','network','key']) assert.equal(await run(),503);
+  assert.equal(requests.mock.callCount(),20);
+});
