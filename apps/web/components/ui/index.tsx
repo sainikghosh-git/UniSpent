@@ -50,8 +50,23 @@ export function Loading() {
     </p>
   );
 }
+export function useRemaining(until = 0) {
+  const [now, tick] = useState(0);
+  useEffect(() => {
+    if (!until) return;
+    tick(Date.now());
+    if (until <= Date.now()) return;
+    const timer = setInterval(() => {
+      tick(Date.now());
+      if (Date.now() >= until) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  return now ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
+}
 export function Issue({ error, retry }: { error: unknown; retry?: () => void }) {
   const fault = error instanceof Fault ? error : null;
+  const remaining = useRemaining(fault?.until);
   const funds = fault?.code?.startsWith('INSUFFICIENT_FUNDS');
   const ref = useRef<HTMLDialogElement>(null),
     box = useRef<HTMLDivElement>(null);
@@ -83,12 +98,19 @@ export function Issue({ error, retry }: { error: unknown; retry?: () => void }) 
           : fault?.status === 401
             ? 'Sign-in required'
             : fault?.status === 429
-              ? 'Please wait a moment'
+              ? fault.code === 'QUOTA_EXCEEDED'
+                ? 'Processing limit reached'
+                : 'Too many attempts'
               : 'Something needs your attention'}
       </strong>
       {text}
+      {fault?.until && (
+        <span className="block mt-2 font-semibold" aria-live="off">
+          {remaining ? 'Try again in ' + remaining + 's' : 'You can try again now.'}
+        </span>
+      )}
       {retry && (
-        <Button type="button" variant="outline" onClick={retry}>
+        <Button type="button" variant="outline" disabled={remaining > 0} onClick={retry}>
           Retry
         </Button>
       )}
@@ -206,6 +228,7 @@ export function Form({
   const [busy, set] = useState(false),
     [error, fail] = useState<unknown>(),
     [done, ok] = useState(false),
+    cooldown = useRemaining(error instanceof Fault ? error.until : 0),
     lock = useRef(false);
   return (
     <form
@@ -214,7 +237,7 @@ export function Form({
       onChange={() => ok(false)}
       onSubmit={async (e) => {
         e.preventDefault();
-        if (lock.current) return;
+        if (lock.current || cooldown) return;
         lock.current = true;
         set(true);
         fail(null);
@@ -239,7 +262,7 @@ export function Form({
           {message}
         </p>
       )}
-      <Button disabled={busy}>
+      <Button disabled={busy || !!cooldown}>
         {busy ? <LoaderCircle className="animate-spin" /> : null}
         {submit}
       </Button>

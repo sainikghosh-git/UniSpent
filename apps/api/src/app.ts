@@ -19,6 +19,7 @@ import {
   requestIdMiddleware,
   errorHandler,
   authRateLimiter,
+  readRateLimiter,
   authMiddleware,
   requireEmailVerified,
   AppError,
@@ -89,6 +90,7 @@ export function createApp(): express.Application {
         'X-RateLimit-Remaining',
         'X-RateLimit-Reset',
         'Retry-After',
+        'X-RateLimit-Scope',
       ],
       maxAge: 86400,
     }),
@@ -114,7 +116,8 @@ export function createApp(): express.Application {
   app.use('/api/v1/auth', authRateLimiter, express.json({ limit: '16kb' }), authRoutes);
   app.use(
     '/api/v1',
-    writeRateLimiter,
+    (req, res, next) =>
+      (['GET', 'HEAD'].includes(req.method) ? readRateLimiter : writeRateLimiter)(req, res, next),
     express.json({ limit: '1mb' }),
     authMiddleware,
     requireEmailVerified,

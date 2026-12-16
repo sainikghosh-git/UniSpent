@@ -178,7 +178,11 @@ function Frame({ children }: { children: ReactNode }) {
             ['budgets', 'Budgets', ChartPie],
           ] as const
         ).map(([s, n, I]) => (
-          <Link key={s} href={'/app' + (s ? '/' + s : '')}>
+          <Link
+            key={s}
+            aria-current={path === '/app' + (s ? '/' + s : '') ? 'page' : undefined}
+            href={'/app' + (s ? '/' + s : '')}
+          >
             <I />
             {n}
           </Link>

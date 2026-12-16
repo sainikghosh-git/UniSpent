@@ -8043,6 +8043,11 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
       headers:
+        X-RateLimit-Scope:
+          description: Optional cooldown bucket. A provider delay may also affect session checks.
+          schema:
+            type: string
+            enum: [auth, read, write, ai, upload, provider]
         Retry-After:
           schema:
             type: string

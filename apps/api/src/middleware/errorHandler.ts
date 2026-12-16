@@ -17,6 +17,12 @@ export class AppError extends Error {
   }
 }
 
+export class Throttled extends AppError {
+  constructor(readonly scope: 'auth' | 'provider', readonly delay?: string | null) {
+    super('RATE_LIMIT_EXCEEDED', 'Try again later', 429);
+  }
+}
+
 export function errorHandler(): (err: Error, req: Request, res: Response, next: NextFunction) => void {
   return (err: Error, req: Request, res: Response, _next: NextFunction) => {
     const requestId = req.requestId || 'unknown';
@@ -32,7 +38,13 @@ export function errorHandler(): (err: Error, req: Request, res: Response, next: 
       if (err.code === 'P2025') error = new AppError('NOT_FOUND', 'Resource not found', 404);
       if (err.code === 'P2003') error = new AppError('FOREIGN_KEY_VIOLATION', 'Invalid reference', 422);
     }
-    if (error.statusCode === 429) res.set('Retry-After', '60');
+    if (error instanceof Throttled) {
+      res.set('X-RateLimit-Scope', error.scope);
+      const delay = error.delay;
+      if (delay && /^\d{1,10}$/.test(delay)) res.set('Retry-After', delay);
+      else if (delay && delay.endsWith(' GMT') && Number.isFinite(Date.parse(delay)))
+        res.set('Retry-After', new Date(delay).toUTCString());
+    }
     logger[error.statusCode >= 500 ? 'error' : 'warn']({ requestId, code: error.code }, 'Request failed');
     res
       .status(error.statusCode)

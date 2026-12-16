@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
 import { getEnv } from '../../config/env.js';
-import { AppError } from '../../middleware/errorHandler.js';
+import { AppError, Throttled } from '../../middleware/errorHandler.js';
 
 const env = getEnv();
 const jwks = new URL(env.NEON_AUTH_JWKS_URI);
@@ -61,7 +61,7 @@ export async function neon(path: string, body?: object, cookies?: string) {
   } catch {
     throw unavailable();
   }
-  if (response.status === 429) throw new AppError('RATE_LIMIT_EXCEEDED', 'Try again later', 429);
+  if (response.status === 429) throw new Throttled('provider', response.headers.get('retry-after'));
   if (response.status >= 500 || response.status === 404 || response.status === 402) throw unavailable();
   return response;
 }

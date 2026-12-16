@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { getEnv } from '../../config/env.js';
 import { prisma } from '../../config/prisma.js';
-import { AppError } from '../../middleware/errorHandler.js';
+import { AppError, Throttled } from '../../middleware/errorHandler.js';
 import { challenges, cookie, denied, neon, relay, sessionName, unavailable } from './provider.js';
 
 const env = getEnv();
@@ -16,13 +16,13 @@ const callbackURL = env.API_BASE_URL + '/api/v1/auth/callback';
 
 async function throttle(key: string, max: number) {
   const bucket = createHash('sha256').update(key).digest('hex');
-  const [row] = await prisma.$queryRaw<{ hits: number }[]>`
+  const [row] = await prisma.$queryRaw<{ hits: number; wait: number }[]>`
     INSERT INTO unispent."AuthThrottle" AS a VALUES (${bucket}, 1, now()+interval '1 minute')
     ON CONFLICT (bucket) DO UPDATE SET
       hits = CASE WHEN a.expires <= now() THEN 1 ELSE a.hits+1 END,
       expires = CASE WHEN a.expires <= now() THEN excluded.expires ELSE a.expires END
-    RETURNING hits`;
-  if (!row || row.hits > max) throw new AppError('RATE_LIMIT_EXCEEDED', 'Try again later', 429);
+    RETURNING hits, ceil(extract(epoch from (expires - now())))::int AS wait`;
+  if (!row || row.hits > max) throw new Throttled('auth', row?.wait.toString());
   if (Math.random() < 0.02) await prisma.authThrottle.deleteMany({ where: { expires: { lt: new Date() } } });
 }
 

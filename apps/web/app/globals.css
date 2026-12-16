@@ -41,6 +41,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
+  scroll-padding-bottom: max(96px, env(safe-area-inset-bottom));
 }
 body {
   background: var(--bg);
@@ -499,9 +500,7 @@ details p {
   box-shadow: 0 14px 42px #11293b20;
   transition: 0.25s;
 }
-.float:hover {
-  translate: 0 -5px;
-}
+
 .safe {
   right: 0;
   top: 8%;
@@ -707,11 +706,12 @@ article.wide section:not(.hero) {
 }
 .enter,
 .photo img {
-  animation: enter 0.29s ease-out;
+  animation: enter 0.2s ease-out;
 }
 @keyframes enter {
   from {
-    transform: translateY(5px);
+    opacity: 0.78;
+    transform: translateY(7px);
   }
 }
 @media (max-width: 970px) {
@@ -1185,9 +1185,7 @@ th {
   border-radius: 28px;
   transition: 0.35s;
 }
-.scene:hover img:first-child {
-  transform: rotateY(-4deg);
-}
+
 .scene img + img,
 .photo img.sticker {
   position: absolute;
@@ -1197,9 +1195,7 @@ th {
   filter: drop-shadow(0 14px 12px #051a2938);
   transition: 0.32s;
 }
-.scene:hover img + img {
-  transform: rotate(4deg) translateY(-7px);
-}
+
 .photo img.sticker {
   top: 8%;
   bottom: auto;
@@ -1237,14 +1233,6 @@ th {
 }
 .workspace .stat {
   font-weight: 650;
-}
-.workspace .card:has(> .stat),
-.plot {
-  transition: box-shadow 0.2s;
-}
-.workspace .card:has(> .stat):hover,
-.plot:hover {
-  box-shadow: var(--shadow);
 }
 @media (max-width: 780px) {
   .campus {
@@ -1564,27 +1552,10 @@ article .helpDesk {
   width: min(9%, 56px);
   transition: transform 0.25s;
 }
-.toolStrip img:hover {
-  transform: translateY(-6px) rotate(6deg);
-}
+
 .website .showcase {
   box-shadow: 0 28px 70px -45px #0b1b2b55;
   transform-origin: center top;
-}
-@supports (animation-timeline: view()) {
-  .website .showcase {
-    animation: tilt linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 75%;
-  }
-  @keyframes tilt {
-    from {
-      transform: perspective(1400px) rotateX(7deg) scale(0.97);
-    }
-    to {
-      transform: none;
-    }
-  }
 }
 @media (max-width: 780px) {
   .helpBody {
@@ -1677,5 +1648,389 @@ article .helpDesk {
   .composer select,
   .composer textarea {
     scroll-margin-bottom: 90px;
+  }
+}
+
+/* Preferences and private exports */
+.settingsLayout,
+.reportGrid {
+  display: grid;
+  grid-template-columns: minmax(210px, 25%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 42px);
+}
+.settingsLayout nav {
+  display: grid;
+  gap: 4px;
+}
+.settingsLayout nav a,
+.settingTitle,
+.reportShortcut,
+.reportChoice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.settingsLayout nav a {
+  padding: 13px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.settingsLayout nav a[aria-current],
+.settingsLayout nav a:hover,
+.dock [aria-current] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.settingsLayout nav a:last-child {
+  color: var(--danger);
+  margin-top: 12px;
+}
+.settingsLayout nav a:last-child[aria-current] {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+.settingsPane {
+  max-width: 800px;
+}
+.settingTitle {
+  padding: 5px 0 9px;
+}
+.settingTitle > svg {
+  color: var(--accent);
+  background: var(--tint);
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border-radius: 15px;
+}
+.settingTitle p,
+.reportLead p {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.settingsPane .check {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  cursor: pointer;
+}
+.settingsPane .check input {
+  appearance: none;
+  width: 42px;
+  height: 25px;
+  min-height: 25px;
+  border: 0;
+  border-radius: 18px;
+  padding: 3px;
+  background: var(--sub);
+  cursor: pointer;
+}
+.settingsPane .check input:checked {
+  background: var(--accent);
+}
+.settingsPane .check input:before {
+  display: block;
+  content: '';
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 0.18s;
+}
+.settingsPane .check input:checked:before {
+  transform: translateX(17px);
+}
+.settingsPane .check + small {
+  margin-top: -12px;
+}
+.settingsPane form > .primary {
+  justify-self: start;
+}
+.removal {
+  border-color: var(--danger);
+}
+.removal > button,
+.removal dialog form > button {
+  background: var(--danger);
+  color: var(--paper);
+  justify-self: start;
+}
+.sectionSelect {
+  display: none;
+}
+.reportGrid {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.reportLead {
+  background: #0b1b2b;
+  color: white;
+  padding: clamp(21px, 3vw, 36px);
+  border-radius: 22px;
+}
+.reportLead p {
+  color: #cddbea;
+}
+.reportLead a {
+  color: var(--mint);
+  min-height: 44px;
+}
+.reportGrid legend {
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.reportChoice {
+  width: 100%;
+  padding: 14px;
+  border-radius: 15px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.reportChoice[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.reportChoice svg,
+.reportShortcut svg,
+.reportPreview h3 svg,
+.settingsPane a.row {
+  color: var(--accent);
+}
+.reportChoice small,
+.reportShortcut small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.reportShortcut svg:last-child {
+  margin-left: auto;
+}
+.reportPreview dd {
+  font-weight: 700;
+  font-size: 18px;
+}
+.reportPreview summary {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.reportPreview .check {
+  align-items: start;
+}
+@media (max-width: 1150px) {
+  .reportGrid .columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 780px) {
+  .settingsLayout,
+  .reportGrid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .settingsLayout nav {
+    display: none;
+  }
+  .sectionSelect {
+    display: grid;
+  }
+  .settingsPane form > .primary {
+    justify-self: stretch;
+  }
+  .reportLead {
+    gap: 6px;
+  }
+  .settingTitle h2 {
+    font-size: 21px;
+  }
+  .settingTitle > svg {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+  }
+}
+@media (forced-colors: active) {
+  .settingsPane .check input {
+    appearance: auto;
+  }
+}
+.links a {
+  position: relative;
+}
+.links a:after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.links a[aria-current]:after {
+  transform: scaleX(1);
+}
+.rail nav a,
+.settingsLayout nav a,
+.dock a {
+  transition:
+    color 0.18s,
+    background 0.18s,
+    box-shadow 0.18s;
+}
+.rail nav a[aria-current],
+.settingsLayout nav a[aria-current] {
+  box-shadow: inset 3px 0 currentColor;
+}
+.dock [aria-current] {
+  border-radius: 12px;
+  box-shadow: inset 0 2px currentColor;
+}
+input,
+select,
+textarea {
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s,
+    background 0.18s;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+.btn svg,
+.rail nav svg,
+.reportShortcut svg {
+  transition: transform 0.18s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover:after {
+    transform: scaleX(1);
+  }
+  .btn:hover .lucide-arrow-right,
+  .rail nav a:hover svg,
+  .reportShortcut:hover svg:last-child {
+    transform: translateX(3px);
+  }
+  .reportChoice:hover,
+  .reportShortcut:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .line:has(a, button):hover,
+  tr:has(a, button):hover {
+    background: color-mix(in srgb, var(--tint) 50%, transparent);
+  }
+}
+@media (hover: none) {
+  .btn:hover {
+    box-shadow: none;
+    transform: none;
+  }
+  .dock a:active,
+  .reportChoice:active {
+    background: var(--tint);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover,
+  .btn:active,
+  .btn:hover svg,
+  .rail nav a:hover svg,
+  .reportShortcut:hover svg:last-child {
+    transform: none !important;
+  }
+}
+/* Give controls their final position before the demo reaches reading height. */
+.story {
+  overflow: clip;
+  overflow-clip-margin: 14px;
+}
+@media (max-width: 780px) {
+  .story > div {
+    transform: none !important;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story .bars i {
+      transform-origin: center bottom;
+      animation: fillChart linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 38%;
+    }
+    .website .scene img:first-child {
+      animation: uncover linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+    .website .three > div,
+    .website .final {
+      animation: stepIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 31%;
+    }
+    .website .three > div:nth-child(2) {
+      animation-range: entry 10% cover 37%;
+    }
+    .website .three > div:nth-child(3) {
+      animation-range: entry 20% cover 43%;
+    }
+    @media (min-width: 781px) {
+      .website .scene img + img,
+      .website .feature .float {
+        animation: depth linear both;
+        animation-timeline: view();
+        animation-range: cover 5% cover 92%;
+      }
+    }
+    @media (max-width: 780px) {
+      .story .showcase {
+        animation: stepIn linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
+}
+@keyframes fillChart {
+  from {
+    transform: scaleY(0.12);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(7% 11% 7% 11% round 42px);
+  }
+  to {
+    clip-path: inset(0 round 28px);
+  }
+}
+@keyframes depth {
+  from {
+    translate: 0 42px;
+  }
+  to {
+    translate: 0 -30px;
+  }
+}
+@keyframes stepIn {
+  from {
+    translate: 0 44px;
+    opacity: 0.65;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
   }
 }

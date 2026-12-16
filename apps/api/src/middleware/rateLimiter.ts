@@ -20,7 +20,7 @@ function getStore(key: string): Map<string, RateLimitEntry> {
 function cleanupStore(store: Map<string, RateLimitEntry>): void {
   const now = Date.now();
   for (const [key, entry] of store.entries()) {
-    if (entry.resetAt < now) {
+    if (entry.resetAt <= now) {
       store.delete(key);
     }
   }
@@ -46,7 +46,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     const now = Date.now();
     const entry = store.get(key);
 
-    if (!entry || entry.resetAt < now) {
+    if (!entry || entry.resetAt <= now) {
       store.set(key, { count: 1, resetAt: now + windowMs });
       res.setHeader('X-RateLimit-Limit', maxRequests.toString());
       res.setHeader('X-RateLimit-Remaining', (maxRequests - 1).toString());
@@ -56,6 +56,7 @@ export function createRateLimiter(options: RateLimitOptions) {
 
     if (entry.count >= maxRequests) {
       const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
+      res.setHeader('X-RateLimit-Scope', keyPrefix);
       res.setHeader('Retry-After', retryAfter.toString());
       res.setHeader('X-RateLimit-Limit', maxRequests.toString());
       res.setHeader('X-RateLimit-Remaining', '0');
@@ -84,6 +85,13 @@ export const authRateLimiter = createRateLimiter({
   windowMs: 60_000,
   maxRequests: env.RATE_LIMIT_AUTH_PER_MINUTE || 10,
   keyPrefix: 'auth',
+});
+
+// Bound session lookups independently of mutations, including before identity resolution.
+export const readRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 180,
+  keyPrefix: 'read',
 });
 
 export const writeRateLimiter = createRateLimiter({

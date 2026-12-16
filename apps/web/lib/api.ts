@@ -25,9 +25,29 @@ export class Fault extends Error {
     public status: number,
     message: string,
     public code?: string,
+    public until?: number,
   ) {
     super(message);
   }
+}
+// Store only deadlines, never credentials, paths or account identifiers.
+function bucket(path: string, method: string) {
+  if (path.startsWith('/auth/')) return 'auth';
+  if (method === 'GET') return 'read';
+  return 'write';
+}
+export function deadline(scope: string) {
+  return Number(sessionStorage.getItem('wait:' + scope)) || 0;
+}
+function limited(until?: number, code?: string) {
+  return new Fault(
+    429,
+    code === 'QUOTA_EXCEEDED'
+      ? 'The daily processing limit has been reached. You can still add a transaction manually.'
+      : 'This action is temporarily unavailable. Wait before trying again. Your request won’t be resent automatically.',
+    code,
+    until,
+  );
 }
 export async function request<T>(
   path: string,
@@ -38,6 +58,14 @@ export async function request<T>(
   binary = false,
 ) {
   if (!navigator.onLine) throw Error('You’re offline. Reconnect before continuing.');
+  const scope = bucket(path, method);
+  const group = ['/receipts/parse', '/ai/parse-expense'].includes(path)
+    ? 'ai'
+    : body instanceof FormData
+      ? 'upload'
+      : scope;
+  const wait = Math.max(deadline(scope), deadline(group), deadline('provider'));
+  if (wait > Date.now()) throw limited(wait);
   const multi = body instanceof FormData;
   const res = await fetch(base + path, {
     method,
@@ -68,10 +96,24 @@ export async function request<T>(
       413: 'The file is too large.',
       415: 'This file type isn’t supported.',
       422: 'Check amounts, dates and required fields.',
-      429: 'Too many requests. Please wait a minute before trying again.',
+      410: 'This download expired. Prepare a new file to continue.',
       503: 'This service is temporarily unavailable.',
     };
     const code = typeof json?.error?.code === 'string' ? json.error.code : '';
+    if (res.status === 429) {
+      const delay = res.headers.get('Retry-After');
+      const end =
+        delay && /^\d+$/.test(delay)
+          ? Date.now() + Number(delay) * 1000
+          : delay?.endsWith(' GMT')
+            ? Date.parse(delay)
+            : NaN;
+      const until = Number.isFinite(end) && end > Date.now() ? end : undefined;
+      const source = res.headers.get('X-RateLimit-Scope') || scope;
+      if (until && ['auth', 'read', 'write', 'provider', 'ai', 'upload'].includes(source))
+        sessionStorage.setItem('wait:' + source, String(Math.max(until, deadline(source))));
+      throw limited(until, code);
+    }
     const hints: Record<string, string> = {
       INSUFFICIENT_FUNDS:
         'The selected wallet cannot cover this amount. Choose another wallet or reduce the amount.',

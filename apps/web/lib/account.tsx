@@ -22,7 +22,8 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
     queryKey: ['me'],
     queryFn: ({ signal }) => request<Profile>('/me', 'GET', undefined, undefined, signal),
     staleTime: 0,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: (query) =>
+      !(query.state.error instanceof Fault && query.state.error.status === 429),
     retry: false,
   });
   const user = q.data?.data,

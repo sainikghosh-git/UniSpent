@@ -1,6 +1,22 @@
 'use client';
+import {
+  CircleUserRound,
+  Palette,
+  Bell,
+  Tags,
+  ShieldCheck,
+  FileDown,
+  Trash2,
+  ChevronRight,
+  FileText,
+  Table2,
+  ChartNoAxesCombined,
+  Wallet,
+  ArrowUpRight,
+} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Guard,
   Action,
@@ -20,83 +36,33 @@ import { lifestyles } from './setup';
 import { Logout } from './shell';
 import { FAQ, Contact } from './marketing';
 type Job = { format: string; id: string; expiresAt: string };
-function Export({ personal = false }: { personal?: boolean }) {
+function Download({ filter }: { filter?: Values }) {
   const w = useWrite(),
-    [job, set] = useState<Job>(),
-    [filter, preview] = useState<Values>(),
-    d = useDay(),
-    o = useOptions(),
-    m = useMoney();
+    [job, set] = useState<Job>();
+  const personal = !filter;
   return (
-    <div className="card stack">
-      <h3>{personal ? 'Personal data · JSON' : 'Export a report'}</h3>
-      {!personal && (
-        <>
-          <Issue error={o.error} />
-          <Form
-            message=""
-            submit="Preview report"
-            run={(v) => {
-              if (v.startDate >= v.endExclusive) throw Error('Choose an end after the start.');
-              set(undefined);
-              preview(v);
-            }}
-          >
-            <div className="columns">
-              <Field title="Scope" name="scope" options={['TRANSACTIONS', 'ANALYTICS']} />
-              <Field title="Format" name="format" options={['PDF', 'CSV']} />
-              <Field title="From" type="date" name="startDate" defaultValue={shift(d, -29)} />
-              <Field title="Until (exclusive)" type="date" name="endExclusive" defaultValue={shift(d, 1)} />
-              <Field title="Wallet" name="walletId" optional options={[['', 'All'], ...o.wallets]} />
-              <Field title="Category" name="categoryId" optional options={o.categories(undefined, 'All')} />
-            </div>
-          </Form>
-        </>
-      )}
-      {filter && (
-        <Read<{ expensePaise: string; incomePaise: string }>
-          path={
-            '/analytics/trends' +
-            query({
-              startDate: filter.startDate,
-              endExclusive: filter.endExclusive,
-              walletId: filter.walletId,
-              categoryId: filter.categoryId,
-            })
-          }
-        >
-          {(x) => (
-            <p>
-              {filter.format} · {filter.scope} · {filter.startDate} until {filter.endExclusive}. Ledger totals
-              · Income {m(x.incomePaise)} · Spending {m(x.expensePaise)}
-            </p>
-          )}
-        </Read>
-      )}
-      {(personal || filter) && (
-        <Form
-          key={JSON.stringify(filter)}
-          submit="Prepare download"
-          message=""
-          run={async () =>
-            set(
-              await w<Job>(
-                '/reports/exports',
-                {
-                  ...(personal ? { scope: 'PERSONAL_DATA', format: 'JSON' } : filter),
-                  confirmUnmasked: true,
-                },
-                'POST',
-                false,
-              ),
-            )
-          }
-        >
-          <Check required>
-            I understand the file includes unmasked private data. It reflects records at download time.
-          </Check>
-        </Form>
-      )}
+    <div className="stack">
+      <Form
+        submit="Prepare download"
+        message=""
+        run={async () =>
+          set(
+            await w<Job>(
+              '/reports/exports',
+              {
+                ...(personal ? { scope: 'PERSONAL_DATA', format: 'JSON' } : filter),
+                confirmUnmasked: true,
+              },
+              'POST',
+              false,
+            ),
+          )
+        }
+      >
+        <Check required>
+          I understand the file includes unmasked private data. It reflects records at download time.
+        </Check>
+      </Form>
       {job && (
         <Form
           submit={'Download ' + job.format}
@@ -124,182 +90,452 @@ function Export({ personal = false }: { personal?: boolean }) {
     </div>
   );
 }
+
+type Summary = {
+  incomePaise: string;
+  expensePaise: string;
+  refundPaise: string;
+  categories: { label: string; amountPaise: string }[];
+};
 export function Reports() {
-  return <Export />;
-}
-export function Settings() {
-  const p = useAccount(),
-    w = useWrite(),
-    [sound, set] = useState(false);
-  useEffect(() => set(localStorage.getItem('sounds') === 'yes'), []);
+  const [filter, preview] = useState<Values>(),
+    [scope, choose] = useState('TRANSACTIONS'),
+    [format, select] = useState('PDF'),
+    d = useDay(),
+    o = useOptions(),
+    m = useMoney();
+  const daily = scope === 'ANALYTICS';
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (filter) {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [filter]);
   return (
     <>
-      <div className="gridCards">
-        <div className="card stack">
-          <h3>Profile · INR</h3>
-          <Form run={(v) => w('/me', v, 'PATCH')}>
-            <Field
-              title="Display name"
-              name="displayName"
-              maxLength={100}
-              defaultValue={p.displayName || ''}
-            />
-            <Field title="Lifestyle" name="lifestyle" options={lifestyles} defaultValue={p.lifestyle} />
-            <Field title="Time zone" name="timezone" defaultValue={p.timezone} />
-          </Form>
+      <div className="reportLead spread">
+        <div>
+          <h2>Financial reports</h2>
+          <p>Review a period, then download a private copy in INR.</p>
         </div>
-        <div className="card stack">
-          <h3>Appearance</h3>
+        <Link href="/app/settings?section=data" className="row">
+          Personal data export <ArrowUpRight />
+        </Link>
+      </div>
+      <div className="reportGrid">
+        <div className="card stack" onChange={() => preview(undefined)}>
+          <Issue error={o.error} />
           <Form
-            submit="Save preferences"
-            run={(v) =>
-              w(
-                '/me',
-                {
-                  theme: v.theme,
-                  privacyMode: !!v.privacyMode,
-                  aiConsent: !!v.aiConsent,
-                  retainReceipts: !!v.retainReceipts,
-                },
-                'PATCH',
+            message=""
+            submit="Preview report"
+            run={(v) => {
+              if (
+                v.startDate > v.through ||
+                Date.parse(v.through) - Date.parse(v.startDate) >= 3660 * 86400000
               )
-            }
+                throw Error('Choose a period of 1 to 3,660 days.');
+              const { through, ...rest } = v;
+              preview({ ...rest, scope, format, endExclusive: shift(through, 1) });
+            }}
           >
-            <Field title="Theme" name="theme" options={['LIGHT', 'DARK', 'SYSTEM']} defaultValue={p.theme} />
-            <Check
-              checked={sound}
-              onChange={(e) => {
-                set(e.target.checked);
-                localStorage.setItem('sounds', e.target.checked ? 'yes' : 'no');
-              }}
-            >
-              Interaction sounds on this device
-            </Check>
-            <Check name="privacyMode" defaultChecked={p.privacyMode}>
-              Mask balances and charts
-            </Check>
-            <Check name="retainReceipts" defaultChecked={p.retainReceipts}>
-              Allow private original uploads
-            </Check>
-            <Check name="aiConsent" defaultChecked={p.aiConsent}>
-              Allow external AI assistance when available
-            </Check>
+            <fieldset className="stack">
+              <legend>Report type</legend>
+              {(
+                [
+                  ['TRANSACTIONS', FileText, 'Transactions', 'Each active entry and its gross amount.'],
+                  ['ANALYTICS', ChartNoAxesCombined, 'Daily summary', 'Income and net expenses by day.'],
+                ] as const
+              ).map(([id, Icon, title, hint]) => (
+                <button
+                  type="button"
+                  className="reportChoice"
+                  key={id}
+                  aria-pressed={id === scope}
+                  onClick={() => {
+                    if (id !== scope) {
+                      choose(id);
+                      preview(undefined);
+                    }
+                  }}
+                >
+                  <Icon />
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{hint}</small>
+                  </span>
+                </button>
+              ))}
+            </fieldset>
+            <div className="columns">
+              <Field title="From" type="date" name="startDate" defaultValue={shift(d, -29)} />
+              <Field title="Through" type="date" name="through" defaultValue={d} />
+              <Field title="Wallet" name="walletId" optional options={[['', 'All wallets'], ...o.wallets]} />
+              <Field
+                title="Category"
+                name="categoryId"
+                optional
+                options={o.categories(undefined, 'All categories')}
+              />
+            </div>
+            <Field
+              title="File format"
+              name="format"
+              options={['PDF', 'CSV']}
+              value={format}
+              onChange={(e) => select(e.target.value)}
+            />
             <small>
-              External AI is pending review. Originals still require individual confirmation. Privacy mode
-              hides summaries. Editing and exporting can reveal amounts.
+              {format === 'PDF'
+                ? 'Printable totals and numeric rows.'
+                : daily
+                  ? 'Daily totals for a spreadsheet.'
+                  : 'Spreadsheet with wallet IDs, descriptions, notes and payment methods.'}
             </small>
           </Form>
         </div>
-        <div className="card stack">
-          <h3>Notification preferences</h3>
-          <Form
-            run={(v) =>
-              w(
-                '/me',
-                {
-                  emailNotifications: !!v.email,
-                  notificationPreferences: Object.fromEntries(
-                    Object.keys(p.notificationPreferences).map((k) => [k, !!v[k]]),
-                  ),
-                },
-                'PATCH',
-              )
-            }
+        <div className="stack">
+          <div
+            tabIndex={-1}
+            ref={panel}
+            aria-label="Report preview"
+            role="region"
+            className="card stack reportPreview"
           >
-            {Object.entries(p.notificationPreferences).map(([k, x]) => (
-              <Check key={k} name={k} defaultChecked={x}>
-                {label(k)}
-              </Check>
-            ))}
-            <Check name="email" defaultChecked={p.emailNotifications}>
-              Email updates
-            </Check>
-            <small>Delivery requires configured mail and scheduling services.</small>
-          </Form>
-        </div>
-      </div>
-      <div className="card stack">
-        <div className="spread">
-          <h3>Categories</h3>
-          <Sheet primary trigger="Add category" title="Add category">
-            <Form reset run={(v) => w('/categories', v)}>
-              <Field name="kind" title="Type" options={['EXPENSE', 'INCOME']} />
-              <Field name="label" title="Category" maxLength={100} />
-              <p>Suggestions · {p.suggestedCategories.join(', ') || 'Choose your own labels'}</p>
-            </Form>
-          </Sheet>
-        </div>
-        <List<Item> path="/categories?limit=100">
-          {(xs) =>
-            xs.length ? (
-              xs.map((c) => (
-                <div key={c.id} className="spread line">
-                  <span>
-                    {c.label} · {label(c.kind)}
-                  </span>
-                  {c.archived ? (
-                    'Archived'
-                  ) : (
-                    <div className="row">
-                      <Sheet title="Edit category" trigger="Edit">
-                        <Form
-                          run={(v) => w('/categories/' + c.id, { ...v, expectedVersion: c.version }, 'PATCH')}
-                        >
-                          <Field title="Label" name="label" defaultValue={c.label} />
-                        </Form>
-                      </Sheet>
-                      <Action
-                        path={'/categories/' + c.id + '/archive'}
-                        body={{ expectedVersion: c.version }}
-                        confirm="Archive category?"
-                      >
-                        Archive
-                      </Action>
-                    </div>
-                  )}
-                </div>
-              ))
+            <h3 className="row">
+              {format === 'PDF' ? <FileText /> : <Table2 />} {daily ? 'Daily summary' : 'Transactions'} ·{' '}
+              {format}
+            </h3>
+            {filter ? (
+              <Read<Summary>
+                key={JSON.stringify(filter)}
+                path={
+                  '/analytics/trends' +
+                  query({
+                    startDate: filter.startDate,
+                    endExclusive: filter.endExclusive,
+                    walletId: filter.walletId,
+                    categoryId: filter.categoryId,
+                  })
+                }
+              >
+                {(x) => (
+                  <>
+                    <small>
+                      {filter.startDate} – {shift(filter.endExclusive, -1)} · inclusive
+                    </small>
+                    <dl>
+                      {[
+                        ['Income', x.incomePaise],
+                        ['Net expenses', x.expensePaise],
+                        ['Refunds', x.refundPaise],
+                      ].map(([name, value]) => (
+                        <div className="spread line" key={name}>
+                          <dt>{name}</dt>
+                          <dd>{m(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {x.categories.length > 0 && (
+                      <details>
+                        <summary>Net expenses by category</summary>
+                        {x.categories.map((c, i) => (
+                          <div className="spread line" key={i}>
+                            {c.label}
+                            <strong>{m(c.amountPaise)}</strong>
+                          </div>
+                        ))}
+                      </details>
+                    )}
+                    <Download filter={filter} />
+                  </>
+                )}
+              </Read>
             ) : (
-              <Empty>Add your first category</Empty>
-            )
-          }
-        </List>
-      </div>
-      <div className="card stack">
-        <h3>Account security</h3>
-        <div className="row">
-          <CTA to="/forgot-password" secondary>
-            Reset password
-          </CTA>
-          <Logout />
-          <Logout all />
+              <>
+                <p>
+                  Preview income, net expenses and refunds here before exporting. Category totals appear when
+                  spending is recorded.
+                </p>
+                <small>Both dates are included. You can narrow the report to a wallet or category.</small>
+              </>
+            )}
+          </div>
+          <Link className="card reportShortcut" href="/app/budgets">
+            <Wallet />
+            <span>
+              <strong>Budget progress</strong>
+              <small>Compare spending with your limits</small>
+            </span>
+            <ChevronRight />
+          </Link>
         </div>
-      </div>
-      <Export personal />
-      <div className="card stack">
-        <h3>Request account deletion</h3>
-        <p>
-          Sign in again within five minutes of requesting. This revokes sessions and blocks access pending
-          review. Final retention and erasure decisions are pending.
-        </p>
-        <Sheet title="Confirm deletion request" trigger="Request deletion">
-          <Form
-            submit="Revoke access and request deletion"
-            message=""
-            run={async () => {
-              const data = await w<{ status: string }>('/account', { confirm: true }, 'DELETE', false);
-              if (data.status === 'PENDING') {
-                localStorage.setItem('session-change', crypto.randomUUID());
-                location.replace('/deletion-pending');
-              }
-            }}
-          >
-            <Check required>I understand I will lose access.</Check>
-            <Field title="Type DELETE" pattern="DELETE" name="confirm" />
-          </Form>
-        </Sheet>
       </div>
     </>
+  );
+}
+const sections = [
+  ['profile', 'Profile', CircleUserRound, 'Student details and financial preferences'],
+  ['appearance', 'Appearance & privacy', Palette, 'Display, device sounds and receipt storage'],
+  ['notifications', 'Notifications', Bell, 'Choose the updates you want to receive'],
+  ['categories', 'Categories', Tags, 'Organize expenses and income'],
+  ['security', 'Security', ShieldCheck, 'Password, sign-in and active sessions'],
+  ['data', 'Export my data', FileDown, 'Download your personal records'],
+  ['deletion', 'Account deletion', Trash2, 'Request a review of your account'],
+] as const;
+export function Settings() {
+  const p = useAccount(),
+    w = useWrite(),
+    [sound, set] = useState(false),
+    params = useSearchParams();
+  const [section, title, Icon, description] =
+    sections.find(([id]) => params.get('section') === id) ?? sections[0];
+  useEffect(() => set(localStorage.getItem('sounds') === 'yes'), []);
+  return (
+    <div className="settingsLayout">
+      <label className="sectionSelect">
+        Settings section
+        <select
+          value={section}
+          onChange={(e) => window.history.pushState(null, '', '?section=' + e.target.value)}
+        >
+          {sections.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <nav aria-label="Settings sections">
+        {sections.map(([key, name, I]) => (
+          <Link
+            key={key}
+            href={'/app/settings?section=' + key}
+            aria-current={key === section ? 'page' : undefined}
+          >
+            <I />
+            {name}
+          </Link>
+        ))}
+      </nav>
+      <div className="settingsPane stack enter" key={section}>
+        <div className="settingTitle">
+          <Icon />
+          <div>
+            <h2>{title}</h2>
+            <p>{description}</p>
+          </div>
+        </div>
+        {section === 'profile' && (
+          <div className="card stack">
+            <Form submit="Save profile" message="Profile saved." run={(v) => w('/me', v, 'PATCH')}>
+              <Field
+                title="Display name"
+                name="displayName"
+                maxLength={100}
+                defaultValue={p.displayName || ''}
+              />
+              <Field
+                title="Student lifestyle"
+                name="lifestyle"
+                options={lifestyles.map((x) => [x, x === 'PG' ? 'PG' : label(x)])}
+                defaultValue={p.lifestyle}
+              />
+              <h3 className="line">Financial preferences</h3>
+              <div className="spread">
+                Currency <strong>INR · Indian rupee</strong>
+              </div>
+              <Field title="Time zone" name="timezone" defaultValue={p.timezone} />
+              <small>Used for daily spending and allowance dates. For India, use Asia/Kolkata.</small>
+            </Form>
+            <Link className="row" href="/app/budgets">
+              Manage allowance and budgets <ArrowUpRight />
+            </Link>
+          </div>
+        )}
+        {section === 'appearance' && (
+          <div className="card stack">
+            <Form
+              submit="Save preferences"
+              message="Preferences saved."
+              run={(v) =>
+                w(
+                  '/me',
+                  {
+                    theme: v.theme,
+                    privacyMode: !!v.privacyMode,
+                    retainReceipts: !!v.retainReceipts,
+                    aiConsent: !!v.aiConsent,
+                  },
+                  'PATCH',
+                )
+              }
+            >
+              <Field
+                title="Theme"
+                name="theme"
+                options={['LIGHT', 'DARK', 'SYSTEM']}
+                defaultValue={p.theme}
+              />
+              <Check
+                checked={sound}
+                onChange={(e) => {
+                  set(e.target.checked);
+                  localStorage.setItem('sounds', e.target.checked ? 'yes' : 'no');
+                }}
+              >
+                Interaction sounds on this device
+              </Check>
+              <small>Sound changes take effect immediately.</small>
+              <Check key={String(p.privacyMode)} name="privacyMode" defaultChecked={p.privacyMode}>
+                Mask balances and charts
+              </Check>
+              <small>Editing and exporting can still reveal amounts.</small>
+              <h3>Receipts and Smart Entry</h3>
+              <Check name="retainReceipts" defaultChecked={p.retainReceipts}>
+                Allow private original uploads
+              </Check>
+              <Check name="aiConsent" defaultChecked={p.aiConsent}>
+                Allow external AI assistance when available
+              </Check>
+              <small>Originals require individual confirmation. External AI is pending review.</small>
+            </Form>
+          </div>
+        )}
+        {section === 'notifications' && (
+          <div className="card stack">
+            <Form
+              submit="Save notifications"
+              message="Notification preferences saved."
+              run={(v) =>
+                w(
+                  '/me',
+                  {
+                    emailNotifications: !!v.email,
+                    notificationPreferences: Object.fromEntries(
+                      Object.keys(p.notificationPreferences).map((k) => [k, !!v[k]]),
+                    ),
+                  },
+                  'PATCH',
+                )
+              }
+            >
+              {Object.entries(p.notificationPreferences).map(([k, x]) => (
+                <Check key={k} name={k} defaultChecked={x}>
+                  {label(k)}
+                </Check>
+              ))}
+              <Check name="email" defaultChecked={p.emailNotifications}>
+                Email updates
+              </Check>
+              <small>Email delivery requires configured mail and scheduling services.</small>
+            </Form>
+          </div>
+        )}
+        {section === 'categories' && (
+          <div className="card stack">
+            <div className="spread">
+              <h3>Categories</h3>
+              <Sheet primary trigger="Add category" title="Add category">
+                <Form reset run={(v) => w('/categories', v)}>
+                  <Field name="kind" title="Type" options={['EXPENSE', 'INCOME']} />
+                  <Field name="label" title="Category" maxLength={100} />
+                  <p>Suggestions · {p.suggestedCategories.join(', ') || 'Choose your own labels'}</p>
+                </Form>
+              </Sheet>
+            </div>
+            <List<Item> path="/categories?limit=100">
+              {(xs) =>
+                xs.length ? (
+                  xs.map((c) => (
+                    <div key={c.id} className="spread line">
+                      <span>
+                        {c.label} · {label(c.kind)}
+                      </span>
+                      {c.archived ? (
+                        'Archived'
+                      ) : (
+                        <div className="row">
+                          <Sheet title="Edit category" trigger="Edit">
+                            <Form
+                              run={(v) =>
+                                w('/categories/' + c.id, { ...v, expectedVersion: c.version }, 'PATCH')
+                              }
+                            >
+                              <Field title="Label" name="label" defaultValue={c.label} />
+                            </Form>
+                          </Sheet>
+                          <Action
+                            path={'/categories/' + c.id + '/archive'}
+                            body={{ expectedVersion: c.version }}
+                            confirm="Archive category?"
+                          >
+                            Archive
+                          </Action>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <Empty>Add your first category</Empty>
+                )
+              }
+            </List>
+          </div>
+        )}
+        {section === 'security' && (
+          <div className="card stack">
+            <h3>Connected accounts</h3>
+            <p>
+              Google sign-in is managed by the identity provider. Linked account details are unavailable here.
+            </p>
+            <CTA to="/forgot-password" secondary>
+              Reset password
+            </CTA>
+            <h3>Sessions</h3>
+            <div className="row">
+              <Logout />
+              <Logout all />
+            </div>
+          </div>
+        )}
+        {section === 'data' && (
+          <div className="card stack">
+            <h3>Personal data · JSON</h3>
+            <p>Includes profile, financial history, preferences and shared records. Keep the file private.</p>
+            <Download />
+            <Link href="/app/reports" className="row">
+              PDF and CSV reports <ArrowUpRight />
+            </Link>
+          </div>
+        )}
+        {section === 'deletion' && (
+          <div className="card stack removal">
+            {' '}
+            <p>
+              Sign in again within five minutes of requesting. This revokes sessions and blocks access pending
+              review. Final retention and erasure decisions are pending.
+            </p>
+            <Sheet title="Confirm deletion request" trigger="Request deletion">
+              <Form
+                submit="Revoke access and request deletion"
+                message=""
+                run={async () => {
+                  const data = await w<{ status: string }>('/account', { confirm: true }, 'DELETE', false);
+                  if (data.status === 'PENDING') {
+                    localStorage.setItem('session-change', crypto.randomUUID());
+                    location.replace('/deletion-pending');
+                  }
+                }}
+              >
+                <Check required>I understand I will lose access.</Check>
+                <Field title="Type DELETE" pattern="DELETE" name="confirm" />
+              </Form>
+            </Sheet>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 type Notice = Item & { title: string; readAt?: string; type: string; createdAt: string };
@@ -315,7 +551,7 @@ export function Notifications() {
           onChange={(e) => set(e.target.value)}
         />
         <Action path="/notifications/read-all">Mark all read</Action>
-        <CTA to="/app/settings" secondary>
+        <CTA to="/app/settings?section=notifications" secondary>
           Preferences
         </CTA>
       </div>

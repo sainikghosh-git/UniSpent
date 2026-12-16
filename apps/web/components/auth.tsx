@@ -1,13 +1,13 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { usePathname } from 'next/navigation';
 import { z } from 'zod';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
-import { request, type Profile } from '@/lib/api';
-import { Button, Brand, Issue, CTA, Loading } from './ui';
+import { request, deadline, Fault, type Profile } from '@/lib/api';
+import { Button, Brand, Issue, CTA, Loading, useRemaining } from './ui';
 const names: Record<string, string> = {
   signup: 'Create your account',
   login: 'Welcome back',
@@ -28,7 +28,12 @@ export default function Auth() {
   const [show, see] = useState(false),
     [error, fail] = useState<unknown>(),
     [note, say] = useState(''),
-    [count, tick] = useState(0),
+    lock = useRef(false),
+    started = useRef(false),
+    resendKey = reset ? 'recover-again' : 'verify-again',
+    [until, tick] = useState(0),
+    count = useRemaining(until),
+    blocked = useRemaining(error instanceof Fault ? error.until : 0),
     [busy, set] = useState(false);
   const {
     register,
@@ -37,25 +42,28 @@ export default function Auth() {
     formState: { isSubmitting },
   } = useForm<Credentials>();
   useEffect(() => {
-    if (callback) localStorage.setItem('session-change', crypto.randomUUID());
+    if (callback && started.current) return;
+    if (callback) {
+      started.current = true;
+      localStorage.setItem('session-change', crypto.randomUUID());
+    }
     if (callback)
       void request<Profile>('/me')
         .then(({ data }) => location.replace(data.onboardingComplete ? '/app' : '/onboarding'))
         .catch(fail);
-    if (verify || reset) tick(30);
+    if (verify || reset) tick(Number(sessionStorage.getItem(resendKey)));
+    const end = Math.max(deadline('auth'), deadline('provider'));
+    if (!callback && end > Date.now())
+      fail(new Fault(429, 'Please wait before trying again.', undefined, end));
     if (login) {
       const m = new URLSearchParams(location.search).get('done');
       if (m)
         say(m === 'verified' ? 'Email verified. Sign in to continue.' : 'Password updated. Sign in again.');
     }
-  }, [callback, login, verify, reset]);
-  useEffect(() => {
-    if (count) {
-      const t = setTimeout(() => tick(count - 1), 1000);
-      return () => clearTimeout(t);
-    }
-  }, [count]);
+  }, [callback, login, verify, reset, resendKey]);
   async function send(action: string, body: Partial<Credentials>) {
+    if (lock.current || blocked) return;
+    lock.current = true;
     set(true);
     fail(null);
     say('');
@@ -68,11 +76,17 @@ export default function Auth() {
         location.assign(data.url);
         return;
       }
-      if (['login', 'reset-password'].includes(action))
-        localStorage.setItem('session-change', crypto.randomUUID());
+      if (action === 'reset-password') localStorage.setItem('session-change', crypto.randomUUID());
+      if (['register', 'resend', 'forgot-password'].includes(action)) {
+        // Local resend guard starts only after an accepted request.
+        const next = Date.now() + 60000;
+        sessionStorage.setItem(action === 'forgot-password' ? 'recover-again' : 'verify-again', String(next));
+        tick(next);
+      }
       if (action === 'resend' || (reset && action === 'forgot-password')) {
         say('If eligible, you’ll receive another code.');
-        tick(60);
+        set(false);
+        lock.current = false;
         return;
       }
       location.replace(
@@ -88,7 +102,7 @@ export default function Auth() {
       );
     } catch (e) {
       fail(e);
-    } finally {
+      lock.current = false;
       set(false);
     }
   }
@@ -100,7 +114,11 @@ export default function Auth() {
         {note && <p role="status">{note}</p>}
         <Issue error={error} />
         {callback || page === 'session-expired' ? (
-          callback && !error ? (
+          callback && error instanceof Fault && error.status === 429 ? (
+            <Button disabled={!!blocked} onClick={() => location.reload()}>
+              Check session again
+            </Button>
+          ) : callback && !error ? (
             <Loading />
           ) : (
             <>
@@ -112,7 +130,7 @@ export default function Auth() {
           <>
             {(signup || login) && (
               <>
-                <Button variant="outline" disabled={busy} onClick={() => send('google', {})}>
+                <Button variant="outline" disabled={busy || !!blocked} onClick={() => send('google', {})}>
                   Continue with Google <ArrowRight />
                 </Button>
                 <small className="text-center">or use your email</small>
@@ -174,7 +192,7 @@ export default function Auth() {
                 </label>
               )}
               {login && <Link href="/forgot-password">Forgot password?</Link>}
-              <Button disabled={isSubmitting || busy}>
+              <Button disabled={isSubmitting || busy || !!blocked}>
                 {busy
                   ? 'Please wait…'
                   : login
@@ -191,10 +209,10 @@ export default function Auth() {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={count > 0 || busy}
+                  disabled={count > 0 || busy || !!blocked}
                   onClick={() => send(verify ? 'resend' : 'forgot-password', { email: getValues('email') })}
                 >
-                  Resend code {count > 0 ? 'in ' + count + 's' : ''}
+                  Resend code {count > 0 && !blocked ? 'in ' + count + 's' : ''}
                 </Button>
               )}
             </form>

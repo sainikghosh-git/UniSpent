@@ -1,7 +1,8 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useScroll, useReducedMotion, useTransform } from 'motion/react';
 import {
   Menu,
@@ -34,7 +35,8 @@ const nav = [
   ['FAQ', 'faq'],
 ];
 export function Website({ children }: { children: ReactNode }) {
-  const [open, set] = useState(false),
+  const path = usePathname(),
+    [open, set] = useState(false),
     { scrollYProgress } = useScroll();
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
@@ -50,7 +52,12 @@ export function Website({ children }: { children: ReactNode }) {
           <Brand />
           <nav className={open ? 'links show' : 'links'}>
             {nav.map(([name, p]) => (
-              <Link key={p} href={'/' + p} onClick={() => set(false)}>
+              <Link
+                key={p}
+                aria-current={path === '/' + p ? 'page' : undefined}
+                href={'/' + p}
+                onClick={() => set(false)}
+              >
                 {name}
               </Link>
             ))}
@@ -717,6 +724,24 @@ export function Contact({ privatePage = false }: { privatePage?: boolean }) {
     </Form>
   );
 }
+function Story() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.23'] });
+  const tilt = useTransform(scrollYProgress, [0, 1], [16, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.87, 1]);
+  return (
+    <div ref={ref} className="story">
+      <motion.div
+        style={
+          reduced ? {} : { rotateX: tilt, scale, transformPerspective: 1300, transformOrigin: 'center top' }
+        }
+      >
+        <Demo />
+      </motion.div>
+    </div>
+  );
+}
 export function Home() {
   return (
     <Website>
@@ -726,7 +751,7 @@ export function Home() {
           <Image src={'/' + n + '.webp'} alt="" key={n} height={54} width={54} />
         ))}
       </div>
-      <Demo />
+      <Story />
       <Campus />
       <Features />
       <Steps />

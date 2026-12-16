@@ -1,4 +1,5 @@
 import { it, vi, expect } from 'vitest';
+import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
@@ -20,8 +21,10 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
     const issuer = 'https://web-fixture.invalid',
       subject = randomUUID(),
       nonce = randomUUID();
+    const web = process.env.TEST_WEB_ALT_PORT === '1' ? 'http://localhost:3088' : 'http://localhost:3000';
+    process.env.ALLOWED_ORIGINS = web;
     process.env.LOG_LEVEL = 'fatal';
-    process.env.RATE_LIMIT_WRITE_PER_MINUTE = '500';
+    process.env.RATE_LIMIT_WRITE_PER_MINUTE = '30';
     vi.doMock('../src/modules/identity/provider', () => ({
       sessionName: 'fixture',
       identify: async (req: { headers: Record<string, string> }) => {
@@ -48,7 +51,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       const res = await route
         .fetch({
           url: api + url.pathname + url.search,
-          headers: { ...req.headers(), Origin: 'http://localhost:3000', 'x-test-session': nonce },
+          headers: { ...req.headers(), Origin: web, 'x-test-session': nonce },
           maxRedirects: 0,
         })
         .catch(() => {
@@ -69,7 +72,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
     page.setDefaultTimeout(22000);
     const button = (name: string) => page.getByRole('button', { name, exact: true }).click();
     const go = async (path: string) => {
-      await page.goto('http://localhost:3000' + path);
+      await page.goto(web + path);
       await page.locator('#main').waitFor();
     };
     const wait = (s: string) => page.getByText(s, { exact: true }).first().waitFor();
@@ -186,6 +189,8 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
       await page.setViewportSize({ width: 390, height: 844 });
       await button('More');
       await page.getByRole('link', { name: 'Settings', exact: true }).click();
+      await accessibility();
+      await page.getByRole('combobox', { name: 'Settings section', exact: true }).selectOption('appearance');
       await page.getByLabel('Interaction sounds').check();
       expect(await page.evaluate(() => localStorage.getItem('sounds'))).toBe('yes');
       await field('theme').selectOption('DARK');
@@ -209,6 +214,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
           true,
         );
       }
+      await accessibility();
       for (const format of ['PDF', 'CSV']) {
         await field('format').selectOption(format);
         await button('Preview report');
@@ -216,7 +222,18 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
         await button('Prepare download');
         const download = page.waitForEvent('download');
         await button('Download ' + format);
-        expect((await download).suggestedFilename()).toBe('unispent.' + format.toLowerCase());
+        const file = await download;
+        expect(file.suggestedFilename()).toBe('unispent.' + format.toLowerCase());
+        const content = await readFile(await file.path(), 'utf8');
+        if (format === 'PDF') {
+          expect(content.startsWith('%PDF-')).toBe(true);
+          expect(content).toContain('Net expenses 12.34');
+          expect(content).toContain('Income 2000.00');
+        } else {
+          expect(content).toContain('"EXPENSE","12.34"');
+          expect(content).toContain('"INCOME","2000.00"');
+          expect(content).toContain('"Canteen"');
+        }
       }
       await go('/app/add');
       await button('Smart Entry');

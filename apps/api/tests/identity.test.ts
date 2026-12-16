@@ -95,6 +95,11 @@ beforeAll(async () => {
     const cookie = (init.headers as Record<string, string>).Cookie || '';
     const index = Number(cookie.split('=')[1]);
     const json = (data: unknown, headers: Record<string, string> = {}) => Response.json(data, { headers });
+    if (payload.password === 'limited' || payload.password === 'unknown-limit')
+      return new Response(null, {
+        status: 429,
+        headers: payload.password === 'limited' ? { 'Retry-After': '17' } : {},
+      });
     if (payload.otp === '000000' || payload.password === 'wrong' || path === 'verify-email')
       return new Response(null, { status: 401 });
     if (path === 'sign-in/email')
@@ -165,6 +170,13 @@ describe('JWT and managed auth protocol with synthetic Neon responses', () => {
         })
       ).status,
     ).toBe(403);
+  });
+  it('passes provider cooldowns through without guessing unknown delays', async () => {
+    for (const password of ['limited', 'unknown-limit']) {
+      const response = await req('/auth/login', { email: emails[0], password });
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe(password === 'limited' ? '17' : null);
+    }
   });
   it('requires trusted JSON writes, rejects identity injection and redacts secrets', async () => {
     expect((await req('/auth/login', {}, 0, 'POST', { origin: 'https://evil.invalid' })).status).toBe(403);
