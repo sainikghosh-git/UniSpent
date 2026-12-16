@@ -28,6 +28,9 @@ const envSchema = z.object({
   RECEIPT_UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10_485_760),
   RECEIPT_BATCH_MAX: z.coerce.number().int().positive().max(10).default(10),
 
+  // Optional staging gate: when set, /api/v1 requires this shared key (injected by the web proxy).
+  STAGING_ACCESS_KEY: z.string().min(32).optional(),
+
   // Auth configuration
   AUTH_MODE: z.literal('neon').default('neon'),
   NEON_PROJECT_ID: z.string().optional(),

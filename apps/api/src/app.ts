@@ -12,6 +12,7 @@ import supportRoutes from './modules/finance/support'
 import financeRoutes from './modules/finance/routes';
 import express from 'express';
 import cors from 'cors';
+import { timingSafeEqual } from 'node:crypto';
 import helmet from 'helmet';
 import { getEnv } from './config/env.js';
 import { logger } from './config/logger.js';
@@ -35,6 +36,7 @@ export function createApp(): express.Application {
   const app = express();
 
   app.disable('x-powered-by');
+  if (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production') app.set('trust proxy', 1);
   app.set('json replacer', (_k: string, v: unknown) => (typeof v === 'bigint' ? String(v) : v));
 
   app.use(requestIdMiddleware());
@@ -97,6 +99,18 @@ export function createApp(): express.Application {
   );
 
   app.use('/', healthRoutes);
+  if (env.STAGING_ACCESS_KEY) {
+    const stagingKey = env.STAGING_ACCESS_KEY;
+    app.use('/api/v1', (req, res, next) => {
+      if (['GET', 'HEAD'].includes(req.method) && ['/health', '/ready'].includes(req.path)) return next();
+      const given = req.get('x-staging-key') ?? '';
+      const a = Buffer.from(given);
+      const b = Buffer.from(stagingKey);
+      if (a.length !== b.length || !timingSafeEqual(a, b))
+        throw new AppError('FORBIDDEN', 'Staging access required', 403);
+      next();
+    });
+  }
   app.use('/api/v1', healthRoutes);
   app.use('/api/v1', (req, res, next) => {
     res.set('Cache-Control', 'no-store');

@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: unispent-api-staging
+    runtime: node
+    plan: free
+    buildCommand: npm ci --ignore-scripts && npm run db:generate && npm run build
+    startCommand: npm --workspace=@unispent/api run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.0
+      - key: NODE_ENV
+        value: staging
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: WORKER_DATABASE_URL
+        sync: false
+      - key: NEON_AUTH_ISSUER
+        sync: false
+      - key: NEON_AUTH_AUDIENCE
+        sync: false
+      - key: NEON_AUTH_JWKS_URI
+        sync: false
+      - key: NEON_PROJECT_ID
+        sync: false
+      - key: NEON_STORAGE_BUCKET
+        sync: false
+      - key: NEON_STORAGE_ENDPOINT
+        sync: false
+      - key: NEON_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: NEON_STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: NEON_STORAGE_READ_ID
+        sync: false
+      - key: NEON_STORAGE_READ_SECRET
+        sync: false
+      - key: RECEIPT_HMAC_KEY
+        sync: false
+      - key: RECEIPT_UPLOAD_MAX_BYTES
+        value: "4000000"
+      - key: STAGING_ACCESS_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: AI_ENABLED
+        value: "false"

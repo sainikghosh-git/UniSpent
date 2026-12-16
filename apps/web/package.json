@@ -2,6 +2,9 @@
   "name": "@unispent/web",
   "private": true,
   "version": "0.0.0",
+  "engines": {
+    "node": ">=26.15.0"
+  },
   "scripts": {
     "dev": "node workers.cjs && next dev",
     "build": "node workers.cjs && next build",
