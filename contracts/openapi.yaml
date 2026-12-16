@@ -1980,6 +1980,8 @@ paths:
         '200':
           description: Successful operation
           content:
+            image/webp:
+              schema: {type: string, format: binary}
             application/json:
               schema:
                 type: object
@@ -2016,6 +2018,10 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
       parameters:
+      - name: image
+        in: query
+        description: Return the authorized private WebP instead of goal JSON. Missing images return 404.
+        schema: {type: boolean, default: false}
       - name: id
         in: path
         required: true
@@ -6621,9 +6627,19 @@ components:
       - id
       - status
       additionalProperties: true
+    SetupDraft:
+      type: object
+      additionalProperties: false
+      required: [step, wallets]
+      properties:
+        step: {type: integer, minimum: 1, maximum: 4, description: Zero-based index of next unfinished step}
+        wallets: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/WalletInput'}}
+        cycle: {$ref: '#/components/schemas/CycleInput'}
     Profile:
       type: object
       properties:
+        accountHint: {type: string, readOnly: true}
+        setupDraft: {$ref: '#/components/schemas/SetupDraft'}
         emailNotifications: *id002
         aiConsent: *id002
         retainReceipts: *id002
@@ -6668,6 +6684,7 @@ components:
     ProfilePatch:
       type: object
       properties:
+        setupDraft: {$ref: '#/components/schemas/SetupDraft'}
         emailNotifications: *id002
         aiConsent: *id002
         retainReceipts: *id002
@@ -7133,7 +7150,14 @@ components:
       properties:
         label: *id004
         targetPaise: *id010
-        targetDate: *id003
+        targetDate: {anyOf: [*id003, {type: 'null'}]}
+        priority: {enum: [LOW, MEDIUM, HIGH, null]}
+        shoppingUrl: {type: [string, 'null'], format: uri, pattern: '^https://', maxLength: 2048}
+        image:
+          description: Private WebP data URL up to 256 KiB decoded. Omit to preserve or send null to remove.
+          type: [string, 'null']
+          pattern: '^data:image/webp;base64,[A-Za-z0-9+/]+={0,2}$'
+          maxLength: 349551
       required:
       - label
       - targetPaise
@@ -7145,6 +7169,9 @@ components:
         label: *id004
         targetPaise: *id010
         targetDate: *id003
+        priority: {enum: [LOW, MEDIUM, HIGH]}
+        shoppingUrl: {type: string, format: uri, maxLength: 2048}
+        hasImage: {type: boolean}
         reservedPaise: *id010
         status:
           type: string
@@ -7162,7 +7189,14 @@ components:
       properties:
         label: *id004
         targetPaise: *id010
-        targetDate: *id003
+        targetDate: {anyOf: [*id003, {type: 'null'}]}
+        priority: {enum: [LOW, MEDIUM, HIGH, null]}
+        shoppingUrl: {type: [string, 'null'], format: uri, pattern: '^https://', maxLength: 2048}
+        image:
+          description: Private WebP data URL up to 256 KiB decoded. Omit to preserve or send null to remove.
+          type: [string, 'null']
+          pattern: '^data:image/webp;base64,[A-Za-z0-9+/]+={0,2}$'
+          maxLength: 349551
         expectedVersion: *id006
       required:
       - expectedVersion
@@ -7749,6 +7783,7 @@ components:
         id: *id001
         type:
           type: string
+          enum: [ACCOUNT_UPDATE, SAVINGS_GOAL, BILL_DUE, BUDGET_THRESHOLD, GROUP_UPDATE, SETTLEMENT_SENT, SETTLEMENT_RECEIVED, WEEKLY_RECAP, ALLOWANCE_RECEIVED]
         title:
           type: string
         readAt:
@@ -7950,6 +7985,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/ProfilePatch'
           - required: [displayName]
+            not: {required: [setupDraft]}
         wallets:
           type: array
           maxItems: 10

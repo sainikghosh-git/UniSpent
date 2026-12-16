@@ -17,6 +17,7 @@ model Profile {
   emailVerified         Boolean   @default(false)
   status                ProfileStatus @default(ACTIVE)
   onboardingCompletedAt DateTime?
+  setupDraft Json?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
@@ -309,7 +310,18 @@ model Budget {
   @@index([ownerId])
 }
 
+model WishlistImage {
+  id String @id @default(uuid())
+  ownerId String
+  deleteAfter DateTime?
+  @@index([ownerId, deleteAfter])
+  @@schema("unispent")
+}
+
 model SavingsGoal {
+  imageId String?
+  priority String?
+  shoppingUrl String?
   version Int @default(1)
   id          String           @id @default(uuid())
   ownerId     String
@@ -752,6 +764,8 @@ enum InputDraftState {
 }
 
 enum NotificationType {
+  ACCOUNT_UPDATE
+  SAVINGS_GOAL
   ALLOWANCE_RECEIVED
   BUDGET_THRESHOLD
   BILL_DUE

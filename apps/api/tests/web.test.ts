@@ -202,7 +202,7 @@ it.skipIf(process.env.TEST_WEB_DB !== '1')(
         ['/app/analytics', 'Shared expenses'],
         ['/app/friends', 'Add guest'],
         ['/app/recurring', 'Add recurring'],
-        ['/app/notifications', 'Mark all read'],
+        ['/app/notifications', 'Mark all as read'],
         ['/app/splits', 'New group'],
         ['/app/help', 'Feedback & support'],
         ['/app/reports', 'Preview report'],

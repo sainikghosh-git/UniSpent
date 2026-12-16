@@ -361,7 +361,7 @@ function Life() {
           <Image alt="Savings piggy bank" src="/goal.webp" width={330} height={330} />
         </Depth>
         <div className="copy">
-          <span className="eyebrow">Savings goals</span>
+          <span className="eyebrow">Savings goals &amp; wishlist</span>
           <h2>Keep the college trip in sight.</h2>
           <p>
             Reserve part of a wallet for travel, headphones or an emergency. It stays in your balance and
@@ -371,6 +371,13 @@ function Life() {
             <strong>Trip fund · example</strong>₹1,800 of ₹3,000
           </div>
           <progress aria-label="Trip savings" value="1800" max="3000" />
+          <div className="row line">
+            <Image alt="" src="/phone.webp" width={64} height={64} />
+            <div>
+              <strong>Wishlist · A new phone</strong>
+              <p>Save a screenshot, confirm the price and see what to set aside each day.</p>
+            </div>
+          </div>
         </div>
       </section>
       <section className="editorial" id="split">

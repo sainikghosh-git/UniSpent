@@ -40,6 +40,11 @@ export async function tick(ownerId: string) {
     },
     { timeout: 45000 },
   );
+  const unused = await db.wishlistImage.findMany({ where: { ownerId, deleteAfter: { lte: new Date() } } });
+  for (const item of unused) {
+    await store('DELETE', ownerId + '/' + item.id);
+    await db.wishlistImage.deleteMany({ where: { id: item.id, ownerId, deleteAfter: { lte: new Date() } } });
+  }
   const expired = await db.receipt.findMany({
     where: { ownerId, status: 'EXPIRED', storageKey: { not: null } },
   });

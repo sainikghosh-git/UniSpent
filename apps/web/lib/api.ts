@@ -1,7 +1,20 @@
+import type { Cycle } from '@/components/setup';
 import { z } from 'zod';
 const base = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api/v1';
 export type Profile = {
   id: string;
+  accountHint: string;
+  setupDraft?: {
+    step: number;
+    cycle?: Partial<Cycle>;
+    wallets: {
+      name: string;
+      kind: string;
+      openingBalancePaise: string;
+      effectiveDate: string;
+      includeInBudget: boolean;
+    }[];
+  };
   displayName: string | null;
   onboardingComplete: boolean;
   theme: string;

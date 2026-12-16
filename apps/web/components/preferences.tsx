@@ -328,6 +328,10 @@ export function Settings() {
         </div>
         {section === 'profile' && (
           <div className="card stack">
+            <small>
+              {p.privacyMode ? 'Private account' : 'Signed in as ' + p.accountHint} · Financial history
+              belongs to this account.
+            </small>
             <Form submit="Save profile" message="Profile saved." run={(v) => w('/me', v, 'PATCH')}>
               <Field
                 title="Display name"
@@ -538,59 +542,7 @@ export function Settings() {
     </div>
   );
 }
-type Notice = Item & { title: string; readAt?: string; type: string; createdAt: string };
-export function Notifications() {
-  const [filter, set] = useState('ALL');
-  return (
-    <>
-      <div className="spread">
-        <Field
-          title="Show notifications"
-          options={['ALL', 'UNREAD', 'READ']}
-          value={filter}
-          onChange={(e) => set(e.target.value)}
-        />
-        <Action path="/notifications/read-all">Mark all read</Action>
-        <CTA to="/app/settings?section=notifications" secondary>
-          Preferences
-        </CTA>
-      </div>
-      <List<Notice> key={filter} path={'/notifications?state=' + filter}>
-        {(xs) => {
-          const rows = xs;
-          return rows.length ? (
-            rows.map((x) => (
-              <div key={x.id} className="card spread">
-                <div>
-                  <Link
-                    href={
-                      '/app/' +
-                      ((
-                        {
-                          WEEKLY_RECAP: 'analytics',
-                          BILL_DUE: 'recurring',
-                          GROUP_UPDATE: 'friends',
-                          BUDGET_THRESHOLD: 'budgets',
-                          ALLOWANCE_RECEIVED: 'transactions',
-                        } as Record<string, string>
-                      )[x.type] || 'splits')
-                    }
-                  >
-                    {x.title} →
-                  </Link>
-                  <p>{new Date(x.createdAt).toLocaleString()}</p>
-                </div>
-                {x.readAt ? 'Read' : <Action path={'/notifications/' + x.id + '/read'}>Mark read</Action>}
-              </div>
-            ))
-          ) : (
-            <Empty>No matching notifications</Empty>
-          );
-        }}
-      </List>
-    </>
-  );
-}
+export { Notifications } from './notifications';
 export function Help() {
   return (
     <>

@@ -28,6 +28,8 @@ export async function contact(req: Request, res: Response) {
 }
 r.post('/feedback', contact);
 const titles = {
+  ACCOUNT_UPDATE: 'Account setup complete',
+  SAVINGS_GOAL: 'Savings reserved',
   ALLOWANCE_RECEIVED: 'Allowance update',
   BUDGET_THRESHOLD: 'Budget alert',
   BILL_DUE: 'Upcoming commitment',

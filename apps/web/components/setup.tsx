@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
+import { Logout } from './shell';
 import { Guard, useAccount, useWrite, useDay } from '@/lib/account';
-import { Button, Brand, Check, Field, Form, type Values } from './ui';
+import { Button, Brand, Check, Issue, Field, Form, type Values } from './ui';
 import { shift, rupees } from '@/lib/utils';
 export const lifestyles = ['DAY_SCHOLAR', 'HOSTELLER', 'PG', 'OTHER'];
 export type Cycle = {
@@ -90,15 +91,57 @@ export function WalletFields({ v, prefix = '' }: { v?: Values; prefix?: string }
 function Steps() {
   const p = useAccount(),
     w = useWrite(),
-    [i, set] = useState(0),
-    [cycle, plan] = useState<Values>(),
-    [wallets, save] = useState<Values[]>([]),
-    [num, number] = useState(1);
+    [i, set] = useState(p.setupDraft?.step ?? (p.lifestyle && p.displayName ? 2 : 0)),
+    cycle = p.setupDraft?.cycle,
+    wallets = p.setupDraft?.wallets ?? [],
+    [num, number] = useState(wallets.length || 1),
+    [busy, pending] = useState(false),
+    [error, fail] = useState<unknown>();
+  async function advance(v: Values = {}, f?: HTMLFormElement) {
+    if (i === 2 && f && v.startDate >= v.endExclusive) throw Error('Choose a later end date.');
+    const nextWallets =
+      i !== 3
+        ? wallets
+        : Array.from(f?.querySelectorAll('fieldset') ?? []).map((_, idx) => ({
+            ...Object.fromEntries(
+              Object.entries(v)
+                .filter(([k]) => k.startsWith(idx + '-'))
+                .map(([k, x]) => [k.slice(2), x]),
+            ),
+            includeInBudget: !!v[idx + '-includeInBudget'],
+          }));
+    pending(true);
+    fail(null);
+    try {
+      await w(
+        '/me',
+        {
+          ...(i <= 1 ? v : {}),
+          setupDraft: {
+            step: i + 1,
+            wallets: nextWallets,
+            cycle: i !== 2 ? cycle : f ? { ...v, carryover: !!v.carryover } : undefined,
+          },
+        },
+        'PATCH',
+      );
+      set(i + 1);
+    } finally {
+      pending(false);
+    }
+  }
   const names = ['Your name', 'Your routine', 'Allowance cycle', 'Opening wallets', 'Your preferences'];
   return (
     <main id="main" className="narrow">
-      <Brand />
+      <div className="spread">
+        <Brand />
+        <Logout />
+      </div>
       <div className="card stack">
+        <small>
+          Signed in as {p.privacyMode ? 'Private account' : p.accountHint}. Returning? Check that you used
+          your original account before continuing.
+        </small>
         <small>Step {i + 1} of 5</small>
         <progress value={i + 1} max={5} />
         <h1>{names[i]}</h1>
@@ -107,42 +150,24 @@ function Steps() {
           message=""
           submit={i === 4 ? 'Finish setup' : 'Continue'}
           run={async (v, f) => {
-            if (i <= 1) await w('/me', v, 'PATCH');
-            if (i === 2) {
-              if (v.startDate >= v.endExclusive) throw Error('Choose a later end date.');
-              plan(v);
-            }
-            if (i === 3) {
-              save(
-                Array.from(f.querySelectorAll('fieldset')).map((_, idx) =>
-                  Object.fromEntries(
-                    Object.entries(v)
-                      .filter(([k]) => k.startsWith(idx + '-'))
-                      .map(([k, x]) => [k.slice(2), x]),
-                  ),
-                ),
-              );
-            }
-            if (i === 4) {
-              await w(
-                '/onboarding',
-                {
-                  profile: {
-                    displayName: p.displayName,
-                    notificationPreferences: { bills: !!v.bills, budget: !!v.budget, weekly: !!v.weekly },
-                  },
-                  wallets: wallets.map((x) => ({ ...x, includeInBudget: !!x.includeInBudget })),
-                  cycle: cycle ? { ...cycle, carryover: !!cycle.carryover } : undefined,
+            if (busy) return;
+            if (i !== 4) return advance(v, f);
+            await w(
+              '/onboarding',
+              {
+                profile: {
+                  displayName: p.displayName,
+                  notificationPreferences: { bills: !!v.bills, budget: !!v.budget, weekly: !!v.weekly },
                 },
-                'POST',
-                false,
-              );
-              location.replace(
-                v.plan === 'GOAL' ? '/app/savings' : v.plan === 'BUDGET' ? '/app/budgets' : '/app',
-              );
-              return;
-            }
-            set(i + 1);
+                wallets,
+                cycle,
+              },
+              'POST',
+              false,
+            );
+            location.replace(
+              v.plan === 'GOAL' ? '/app/savings' : v.plan === 'BUDGET' ? '/app/budgets' : '/app',
+            );
           }}
         >
           {i === 0 ? (
@@ -166,7 +191,14 @@ function Steps() {
               {Array.from({ length: num }, (_, j) => (
                 <fieldset className="stack" key={j}>
                   <legend>Wallet {j + 1}</legend>
-                  <WalletFields prefix={j + '-'} v={wallets[j]} />
+                  <WalletFields
+                    prefix={j + '-'}
+                    v={
+                      wallets[j]
+                        ? { ...wallets[j], includeInBudget: wallets[j].includeInBudget ? 'on' : '' }
+                        : undefined
+                    }
+                  />
                 </fieldset>
               ))}
               <div className="row">
@@ -203,24 +235,18 @@ function Steps() {
         </Form>
         <div className="spread">
           {i > 0 && (
-            <Button variant="ghost" onClick={() => set(i - 1)}>
+            <Button variant="ghost" disabled={busy} onClick={() => set(i - 1)}>
               Back
             </Button>
           )}
           {(i === 2 || i === 3) && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (i === 2) plan(undefined);
-                else save([]);
-                set(i + 1);
-              }}
-            >
+            <Button variant="ghost" disabled={busy} onClick={() => void advance().catch(fail)}>
               Skip for now
             </Button>
           )}
         </div>
-        <small>Profile steps are saved. Financial details stay in this tab until you finish.</small>
+        <Issue error={error} />
+        <small>Each step is saved privately. Wallets and balances are created when you finish.</small>
       </div>
     </main>
   );

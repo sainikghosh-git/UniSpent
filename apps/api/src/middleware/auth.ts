@@ -35,12 +35,14 @@ const income = [
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const identity = await identify(req, res);
-  const lookup = () => prisma.profile.findUnique({ where: { subject: identity.subject } });
+  const fields = { id: true, issuer: true, email: true, status: true, emailVerified: true } as const;
+  const lookup = () => prisma.profile.findUnique({ where: { subject: identity.subject }, select: fields });
   let profile = await lookup();
   if (!profile) {
     try {
       // Nested writes make bootstrap and all per-user defaults a single commit.
       profile = await prisma.profile.create({
+        select: fields,
         data: {
           ...identity,
           emailVerified: true,

@@ -43,6 +43,9 @@ export type Budget = Item & {
   active: boolean;
 };
 export type Goal = Item & {
+  hasImage?: boolean;
+  priority?: string;
+  shoppingUrl?: string;
   targetPaise: string;
   reservedPaise: string;
   targetDate?: string;
@@ -485,7 +488,15 @@ export default function Dashboard({ analytics = false }: { analytics?: boolean }
       <Read<Overview> path={(analytics ? '/analytics/overview' : '/dashboard/overview') + query(filters)}>
         {(d) => (
           <>
-            {!d.distribution.length && <CTA to="/app/wallets">Create your first wallet</CTA>}
+            {!d.distribution.length && (
+              <div className="stack">
+                <CTA to="/app/wallets">Create your first wallet</CTA>
+                <small>
+                  Expecting an existing wallet?{' '}
+                  <Link href="/app/settings">Check your account in Settings</Link> before adding it again.
+                </small>
+              </div>
+            )}
             <div className="columns">
               <SafeCard s={d.safeToSpend} />
               <div className="card columns totals">

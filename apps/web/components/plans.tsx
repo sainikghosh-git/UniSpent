@@ -16,6 +16,7 @@ import { label, rupees } from '@/lib/utils';
 import { SafeCard, type Safe, type Goal, type Budget, type Overview } from './dashboard';
 import { CycleFields, WalletFields, type Cycle } from './setup';
 import { Form, Field, Check, Sheet, Empty, Issue } from './ui';
+import { GoalEditor, Wish } from './wishlist';
 import { methods } from './activity';
 type Wallet = Item & {
   balancePaise: string;
@@ -86,7 +87,10 @@ export function Wallets() {
       <List<Wallet> path="/wallets?limit=100">
         {(xs) =>
           !xs.length ? (
-            <Empty>Start with cash or a manually tracked bank balance.</Empty>
+            <Empty>
+              Start with cash or a manually tracked bank balance. Missing wallets? Check the signed-in account
+              in Settings before recreating them.
+            </Empty>
           ) : (
             <div className="gridCards">
               {xs.map((x) => {
@@ -184,21 +188,7 @@ export function Savings() {
   function editor(g?: Goal) {
     return (
       <Sheet primary={!g} trigger={g ? 'Edit' : 'New goal'} title="Savings goal">
-        <Form
-          run={(v) =>
-            w('/savings' + (g ? '/' + g.id : ''), { ...v, expectedVersion: g?.version }, g ? 'PATCH' : 'POST')
-          }
-        >
-          <Field title="Goal" name="label" defaultValue={g?.label} />
-          <Field money title="Target" name="targetPaise" defaultValue={g ? rupees(g.targetPaise) : ''} />
-          <Field
-            title="Target date (optional)"
-            type="date"
-            name="targetDate"
-            optional
-            defaultValue={g?.targetDate}
-          />
-        </Form>
+        <GoalEditor g={g} />
       </Sheet>
     );
   }
@@ -214,15 +204,7 @@ export function Savings() {
           rows.length ? (
             rows.map((g) => (
               <div key={g.id} className="card stack">
-                <h3>
-                  {g.label} · {label(g.status)}
-                </h3>
-                <p>
-                  {m(g.reservedPaise)} of {m(g.targetPaise)} · {g.targetDate || 'No deadline'}
-                </p>
-                {m(g.targetPaise) !== '••••' && (
-                  <progress value={Number(g.reservedPaise)} max={Number(g.targetPaise)} />
-                )}
+                <Wish g={g} />
                 {g.status !== 'ARCHIVED' && (
                   <div className="row">
                     {['reserve', 'release'].map((a) => (
@@ -426,7 +408,7 @@ export function Recurring() {
     m = useMoney(),
     d = useDay(),
     p = useAccount(),
-    rules = useRead<Rule[]>('/recurring?limit=100',true);
+    rules = useRead<Rule[]>('/recurring?limit=100', true);
   function editor(r?: Rule) {
     return (
       <Sheet title="Recurring rule" primary={!r} trigger={r ? 'Edit' : 'Add recurring'}>

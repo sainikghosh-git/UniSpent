@@ -3,7 +3,7 @@ import { createContext, useContext, useRef, useEffect, useState, type ReactNode 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { request, Fault, type Profile, type Payload } from './api';
 import { inr, label, query, today } from './utils';
-import { Form, Issue, Loading, type Option } from '@/components/ui';
+import { Form, Issue, Loading, LoadingRows, type Option } from '@/components/ui';
 import { theme } from '@/components/providers';
 const Account = createContext<Profile | null>(null);
 // Public navigation needs only the verified destination. No profile or credential is persisted.
@@ -94,7 +94,7 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
   )
     return (
       <main className="narrow">
-        <Loading />
+        <LoadingRows />
       </main>
     );
   return <Account.Provider value={user}>{children}</Account.Provider>;
@@ -206,6 +206,8 @@ export function Read<T>({ path, children }: { path: string; children: (data: T) 
     <Issue error={q.error} retry={() => void q.refetch()} />
   ) : q.data ? (
     <>{children(q.data.data)}</>
+  ) : path.startsWith('/dashboard/') ? (
+    <LoadingRows />
   ) : (
     <Loading />
   );

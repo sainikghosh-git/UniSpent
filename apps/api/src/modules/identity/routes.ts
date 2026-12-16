@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { createHash } from 'node:crypto';
-import type { Category, Prisma } from '@prisma/client';
+import { type Category, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { categoryInputSchema, onboardingInputSchema, profilePatchSchema } from '@unispent/validation';
 import { paginationSchema, uuidSchema } from '@unispent/shared/schemas';
@@ -25,7 +25,17 @@ const suggestions = {
   PG: ['Hostel & rent', 'Food & canteen', 'Subscriptions'],
   OTHER: [],
 };
-const profileOutput = profilePatchSchema.extend({
+const patchProfile = profilePatchSchema.extend({
+  setupDraft: z
+    .strictObject({
+      step: z.int().min(1).max(4),
+      cycle: cycle.optional(),
+      wallets: z.array(walletInput).max(10),
+    })
+    .optional(),
+});
+const profileOutput = patchProfile.extend({
+  accountHint: z.string(),
   suggestedCategories: z.array(label),
   id: uuidSchema,
   displayName: label.nullable(),
@@ -75,6 +85,8 @@ async function profile(id: string) {
   return profileOutput.parse({
     suggestedCategories: v.lifestyle ? suggestions[v.lifestyle] : [],
     id: p.id,
+    accountHint: p.email.slice(0, 1) + '•••@' + p.email.split('@').at(-1) + ' · ' + p.id.slice(0, 8),
+    setupDraft: p.onboardingCompletedAt ? undefined : (p.setupDraft ?? undefined),
     displayName: p.displayName,
     emailVerified: p.emailVerified,
     onboardingComplete: !!p.onboardingCompletedAt,
@@ -82,7 +94,8 @@ async function profile(id: string) {
     lifestyle: v.lifestyle ?? undefined,
     theme: v.theme,
     privacyMode: v.privacyMode,
-    emailNotifications:v.emailNotifications,aiConsent: v.aiConsent,
+    emailNotifications: v.emailNotifications,
+    aiConsent: v.aiConsent,
     retainReceipts: v.retainReceipts,
     notificationPreferences: {
       allowance: v.notifyAllowance,
@@ -93,12 +106,17 @@ async function profile(id: string) {
     },
   });
 }
-function update(id: string, input: z.infer<typeof profilePatchSchema>, complete = false) {
-  const { displayName, notificationPreferences: n, ...prefs } = input;
+function update(id: string, input: z.infer<typeof patchProfile>, complete = false) {
+  const { displayName, setupDraft, notificationPreferences: n, ...prefs } = input;
   return {
-    where: { id, status: 'ACTIVE' as const, ...(complete ? { onboardingCompletedAt: null } : {}) },
+    where: {
+      id,
+      status: 'ACTIVE' as const,
+      ...(complete || setupDraft ? { onboardingCompletedAt: null } : {}),
+    },
     data: {
       displayName,
+      setupDraft: complete ? Prisma.DbNull : setupDraft,
       onboardingCompletedAt: complete ? new Date() : undefined,
       preferences: {
         update: {
@@ -118,7 +136,7 @@ router.get('/me', async (req, res) => {
 });
 router.patch('/me', async (req, res) => {
   const id = req.user!.id;
-  const input = profilePatchSchema.parse(req.body);
+  const input = patchProfile.parse(req.body);
   await prisma.profile.update(update(id, input));
   res.json(ok(await profile(id)));
 });
@@ -131,6 +149,9 @@ router.post('/onboarding', async (req, res) => {
     const current = await tx.profile.findUniqueOrThrow({ where: { id } });
     if (current.onboardingCompletedAt) throw conflict();
     await tx.profile.update(update(id, input.profile, true));
+    await tx.notification.create({
+      data: { ownerId: id, type: 'ACCOUNT_UPDATE', dedupeKey: 'onboarding:' + id, payload: {} },
+    });
     const a = await actor(tx, id);
     for (const wallet of input.wallets) await open(tx, a, wallet);
     if (input.cycle) await createCycle(tx, a, input.cycle);

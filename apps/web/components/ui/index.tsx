@@ -50,6 +50,16 @@ export function Loading() {
     </p>
   );
 }
+export function LoadingRows() {
+  return (
+    <div role="status" className="loadingRows">
+      <span className="sr-only">Loading…</span>
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
 export function useRemaining(until = 0) {
   const [now, tick] = useState(0);
   useEffect(() => {

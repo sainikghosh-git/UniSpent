@@ -10,6 +10,7 @@ import {
   date,
   found,
   id,
+  key,
   version,
   label,
   amount,
@@ -23,6 +24,8 @@ import {
   sum,
   notice,
 } from './core';
+import { store, signedUrl, validateMedia } from './storage';
+import { uploadRateLimiter } from '../../middleware/rateLimiter';
 import { balance } from './ledger';
 import { carry, cycleDays, reserveFunds } from './math';
 export const cycle = z.strictObject({
@@ -39,7 +42,52 @@ const budget = z.strictObject({
   limitPaise: unsigned,
   alertThresholdPercent: z.int().min(1).max(100).default(80),
 });
-const goal = z.strictObject({ label, targetPaise: amount, targetDate: date.optional() });
+const goal = z.strictObject({
+  label,
+  targetPaise: amount,
+  targetDate: date.nullish(),
+  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).nullish(),
+  shoppingUrl: z
+    .string()
+    .max(2048)
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return /^https:\/\//.test(value) && url.protocol === 'https:' && !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    })
+    .nullish(),
+  image: z
+    .string()
+    .max(349551)
+    .regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .nullish(),
+});
+// Stage under a random key outside the ledger lock. A replay, failed write or crash
+// leaves only an expiring upload. Attachment and replacement commit with the goal.
+async function stage(ownerId: string, image: string) {
+  const bytes = Buffer.from(image.slice(image.indexOf(',') + 1), 'base64');
+  check(bytes.length <= 262144, 'IMAGE_TOO_LARGE', 413);
+  validateMedia(bytes, 'image/webp');
+  const row = await db.wishlistImage.create({
+    data: { ownerId, deleteAfter: new Date(Date.now() + 86400000) },
+  });
+  await store('PUT', ownerId + '/' + row.id, bytes);
+  return row.id;
+}
+async function attach(tx: DB, ownerId: string, imageId?: string | null, previous?: string | null) {
+  if (imageId === undefined) return {};
+  if (imageId)
+    await tx.wishlistImage.update({
+      where: { id: imageId, ownerId, deleteAfter: { gt: new Date() } },
+      data: { deleteAfter: null },
+    });
+  if (previous)
+    await tx.wishlistImage.update({ where: { id: previous, ownerId }, data: { deleteAfter: new Date() } });
+  return { imageId };
+}
 export function signed(c: { amountPaise: bigint; action: string }) {
   return c.action === 'RESERVE' ? c.amountPaise : -c.amountPaise;
 }
@@ -122,6 +170,9 @@ export async function goals(tx: DB, ownerId: string) {
   ).map((g) => ({
     id: g.id,
     label: g.label,
+    hasImage: !!g.imageId,
+    priority: g.priority ?? undefined,
+    shoppingUrl: g.shoppingUrl ?? undefined,
     targetPaise: g.targetPaise,
     targetDate: g.targetDate ? day(g.targetDate) : undefined,
     status: g.status,
@@ -172,6 +223,21 @@ for (const [path, get] of [
   });
   r.get(base + '/:id', async (req, res) => {
     const tid = id.parse(req.params.id);
+    if (path === 'savings' && req.query.image === 'true') {
+      const ownerId = req.user!.id;
+      const { imageId } = found(
+        await db.savingsGoal.findFirst({ where: { ownerId, id: tid, imageId: { not: null } } }),
+      );
+      const file = await fetch(signedUrl('GET', ownerId + '/' + imageId), {
+        redirect: 'error',
+        signal: AbortSignal.timeout(15000),
+      }).catch(() => null);
+      check(file?.ok && Number(file.headers.get('content-length')) <= 262144, 'STORAGE_UNAVAILABLE', 503);
+      const bytes = Buffer.from(await file.arrayBuffer());
+      validateMedia(bytes, 'image/webp');
+      res.set('Cache-Control', 'private, no-store').type('image/webp').send(bytes);
+      return;
+    }
     ok(res, found((await get(db, req.user!.id)).find((x) => x.id === tid)));
   });
   for (const action of ['create', 'edit', 'archive'] as const) {
@@ -179,8 +245,24 @@ for (const [path, get] of [
       archive = action === 'archive';
     r[action === 'edit' ? 'patch' : 'post'](
       base + (create ? '' : '/:id') + (archive ? (path === 'allowance-cycles' ? '/close' : '/archive') : ''),
+      (req, res, next) =>
+        path === 'savings' && req.body?.image ? uploadRateLimiter(req, res, next) : next(),
       async (req, res) => {
         const tid = create ? undefined : id.parse(req.params.id);
+        let imageId: string | null | undefined;
+        if (path === 'savings' && !archive && req.body?.image !== undefined) {
+          key.parse(req.get('Idempotency-Key'));
+          const image = (create ? goal : goal.partial().extend({ expectedVersion: version })).parse(
+            req.body,
+          ).image;
+          if (tid)
+            found(
+              await db.savingsGoal.findFirst({
+                where: { id: tid, ownerId: req.user!.id, status: { not: 'ARCHIVED' } },
+              }),
+            );
+          imageId = image ? await stage(req.user!.id, image) : null;
+        }
         const ref = await write(req, req.body, async (tx, a) => {
           const ownerId = a.uid;
           if (create) {
@@ -192,6 +274,9 @@ for (const [path, get] of [
                   data: {
                     ownerId,
                     label: v.label,
+                    priority: v.priority,
+                    shoppingUrl: v.shoppingUrl,
+                    ...(await attach(tx, ownerId, imageId)),
                     targetPaise: BigInt(v.targetPaise),
                     targetDate: v.targetDate ? new Date(v.targetDate) : null,
                   },
@@ -295,7 +380,10 @@ for (const [path, get] of [
               data: {
                 label: v.label,
                 targetPaise: target,
-                targetDate: v.targetDate ? new Date(v.targetDate) : undefined,
+                priority: v.priority,
+                shoppingUrl: v.shoppingUrl,
+                ...(await attach(tx, ownerId, imageId, g.imageId)),
+                targetDate: v.targetDate ? new Date(v.targetDate) : v.targetDate,
                 status: archive ? 'ARCHIVED' : reserved >= target ? 'COMPLETED' : 'ACTIVE',
                 version: { increment: 1 },
               },
@@ -350,6 +438,15 @@ for (const release of [false, true])
         where: { id: goalId, ownerId },
         data: { version: { increment: 1 }, status: total >= g.targetPaise ? 'COMPLETED' : 'ACTIVE' },
       });
+      if (!release)
+        await tx.notification.create({
+          data: {
+            ownerId,
+            type: 'SAVINGS_GOAL',
+            dedupeKey: 'reserve:' + goalId + ':' + g.version,
+            payload: {},
+          },
+        });
       return goalId;
     });
     ok(res, found((await goals(db, req.user!.id)).find((g) => g.id === goalId)));

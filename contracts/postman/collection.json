@@ -1180,7 +1180,7 @@
               }
             ],
             "url": "{{baseUrl}}/me",
-            "description": "Update preferences",
+            "description": "Update preferences or save setupDraft with step, wallets and optional cycle before onboarding completes.",
             "body": {
               "mode": "raw",
               "raw": "{\"privacyMode\": true}"
@@ -2215,10 +2215,10 @@
               }
             ],
             "url": "{{baseUrl}}/savings",
-            "description": "Create savings goal",
+            "description": "Create savings goal with optional priority, HTTPS shoppingUrl and private WebP image data URL (256 KiB decoded).",
             "body": {
               "mode": "raw",
-              "raw": "{\"label\": \"Savings\", \"targetPaise\": \"10000\"}"
+              "raw": "{\"label\": \"Savings\", \"targetPaise\": \"10000\", \"priority\": \"HIGH\", \"shoppingUrl\": \"https://example.invalid/item\"}"
             }
           },
           "event": [
@@ -2257,7 +2257,7 @@
               }
             ],
             "url": "{{baseUrl}}/savings/{{goalId}}",
-            "description": "Read savings goal"
+            "description": "Read savings goal. Append ?image=true to retrieve the private WebP for a goal with hasImage."
           },
           "event": [
             {
@@ -2302,7 +2302,7 @@
               }
             ],
             "url": "{{baseUrl}}/savings/{{goalId}}",
-            "description": "Update savings goal",
+            "description": "Update savings goal. Optional priority, shoppingUrl, targetDate and WebP image can be cleared with null.",
             "body": {
               "mode": "raw",
               "raw": "{\"expectedVersion\": 1, \"targetPaise\": \"12000\"}"

@@ -23,7 +23,9 @@ import {
   EyeOff,
   LogOut,
 } from 'lucide-react';
-import { Guard, useAccount, useRead, useWrite } from '@/lib/account';
+import { NotificationBell } from './notifications';
+import { useQueryClient } from '@tanstack/react-query';
+import { Guard, useAccount, useWrite } from '@/lib/account';
 import { Brand, Button, Form } from './ui';
 import { request } from '@/lib/api';
 const menu = [
@@ -42,6 +44,7 @@ const menu = [
   ['help', 'Help & feedback', LifeBuoy],
 ] as const;
 export function Logout({ all = false }) {
+  const cache = useQueryClient();
   return (
     <Form
       submit={
@@ -53,6 +56,7 @@ export function Logout({ all = false }) {
       message=""
       run={async () => {
         await request('/auth/logout', 'POST', { all });
+        cache.clear();
         localStorage.setItem('session-change', crypto.randomUUID());
         location.replace('/login');
       }}
@@ -63,9 +67,7 @@ function Frame({ children }: { children: ReactNode }) {
   const path = usePathname(),
     p = useAccount(),
     w = useWrite(),
-    [open, set] = useState(false),
-    n = useRead<unknown[]>('/notifications'),
-    count = n.data?.unreadCount;
+    [open, set] = useState(false);
   useEffect(() => {
     if (!open) return;
     const wide = matchMedia('(min-width:1001px)');
@@ -143,15 +145,13 @@ function Frame({ children }: { children: ReactNode }) {
               }
               run={() => w('/me', { privacyMode: !p.privacyMode }, 'PATCH')}
             />
+            <NotificationBell />
             <Link
-              aria-label={'Notifications ' + (count || 0)}
-              className="btn square row relative"
-              href="/app/notifications"
+              href="/app/settings"
+              title={p.privacyMode ? undefined : p.accountHint}
+              aria-label="Profile settings"
+              className="avatar"
             >
-              <Bell />
-              {!!count && <sup>{count}</sup>}
-            </Link>
-            <Link href="/app/settings" aria-label="Profile settings" className="avatar">
               {p.displayName?.[0]?.toUpperCase() || 'U'}
             </Link>
           </div>
@@ -162,7 +162,7 @@ function Frame({ children }: { children: ReactNode }) {
               ← Back to activity
             </Link>
           )}
-          <h1 className="mini">
+          <h1 className={path === '/app/notifications' ? 'sr-only' : 'mini'}>
             {menu.find(([s]) => s === path.split('/')[2])?.[1] ||
               (path === '/app' ? 'Dashboard' : 'Add transaction')}
           </h1>
