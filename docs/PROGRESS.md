@@ -303,3 +303,5 @@ Frontend implemented for development with external acceptance pending. Resume fr
 - Web 4270579 shares components/install.tsx via providers across marketing and preferences, styled in app/globals.css. Existing manifest, service worker and authentication unchanged.
 - Web build, focused ESLint, typecheck and three Playwright checks in tests/refinement.spec.ts passed (Settings, simulated browser prompt and appinstalled, simulated iOS instructions and standalone). Next verify actual installation on physical devices.
 - Staging Preview READY on 4270579. SSO enabled, anonymous root 302. Vercel accepted both toolbar flags off. No production or backend deployment.
+
+- Landing navbar follow-up bad4409 in web components/marketing.tsx, components/install.tsx and app/globals.css. Build and two Install UniSpent Playwright tests in tests/refinement.spec.ts passed. Chrome navbar fit 375, 971, 1101, 1231 and 1440px. Protected staging READY, toolbar flags off. Physical device check pending.
