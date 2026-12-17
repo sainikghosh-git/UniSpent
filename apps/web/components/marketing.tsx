@@ -1,4 +1,5 @@
 'use client';
+import { InstallApp } from './install';
 import { Depth } from './depth';
 import { DailyBalance } from './daily-balance';
 import { ProductStories, Tools, Phone } from './showcases';
@@ -211,37 +212,6 @@ function Reveal({ children }: { children: ReactNode }) {
     >
       {children}
     </motion.section>
-  );
-}
-type Install = Event & { prompt: () => Promise<unknown> };
-function InstallApp() {
-  const [offer, save] = useState<Install>();
-  useEffect(() => {
-    const capture = (e: Event) => {
-      e.preventDefault();
-      save(e as Install);
-    };
-    window.addEventListener('beforeinstallprompt', capture);
-    return () => window.removeEventListener('beforeinstallprompt', capture);
-  }, []);
-  return offer ? (
-    <Button
-      variant="outline"
-      onClick={() => {
-        void offer.prompt();
-        save(undefined);
-      }}
-    >
-      Install UniSpent
-    </Button>
-  ) : (
-    <details>
-      <summary>Installation steps</summary>
-      <p>
-        On iPhone, use Share in Safari and choose Add to Home Screen. In Chrome, open the browser menu and
-        choose Install app when offered. You can always use this site in your browser.
-      </p>
-    </details>
   );
 }
 function Hero() {

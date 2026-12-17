@@ -1,4 +1,5 @@
 'use client';
+import { InstallProvider } from './install';
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
@@ -84,7 +85,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <div className="site" data-route={path}>
-          {children}
+          <InstallProvider>{children}</InstallProvider>
         </div>
       </MotionConfig>
     </QueryClientProvider>

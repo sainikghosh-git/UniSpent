@@ -3386,3 +3386,12 @@ textarea:focus {
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }
+
+.installAction .btn svg {
+  color: var(--accent);
+}
+.installAction p:not([hidden]) {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}

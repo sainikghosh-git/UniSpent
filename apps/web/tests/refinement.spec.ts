@@ -132,6 +132,7 @@ test('preference navigation, opt-in tones and invalidating stale report previews
     });
   });
   await page.goto('/app/settings');
+  await expect(page.getByRole('button', { name: 'Install UniSpent', exact: true })).toBeVisible();
   const pick = page.getByRole('combobox', { name: 'Settings section', exact: true });
   await pick.selectOption('appearance');
   const sound = page.getByLabel('Interaction sounds');
@@ -181,4 +182,40 @@ test('Google button has a local decorative mark on both auth forms', async ({ pa
       expect(b.x+b.width).toBeLessThanOrEqual(width);
     }
   }
+});
+
+test('Install UniSpent uses the browser offer and hides after installation', async ({ page }) => {
+  await page.goto('/');
+  const install = page.getByRole('button', { name: 'Install UniSpent', exact: true });
+  await expect(install).toBeVisible();
+  await page.evaluate(() => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {
+        document.body.dataset.prompted = 'yes';
+        return { outcome: 'dismissed' };
+      },
+    });
+    window.dispatchEvent(event);
+  });
+  await expect(install).not.toHaveAttribute('aria-expanded');
+  await install.click();
+  await expect(page.locator('body')).toHaveAttribute('data-prompted', 'yes');
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(install).toHaveCount(0);
+});
+
+test('Install UniSpent shows iOS steps and hides in standalone mode', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 810 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'iPhone' });
+    Object.defineProperty(navigator, 'standalone', { value: location.hash === '#installed' });
+  });
+  await page.goto('/');
+  const install = page.getByRole('button', { name: 'Install UniSpent', exact: true });
+  await install.click();
+  await expect(page.getByText('In Safari, tap Share', { exact: false })).toBeVisible();
+  await page.goto('/#installed');
+  await page.reload();
+  await expect(page.locator('.installStory')).toBeVisible();
+  await expect(install).toHaveCount(0);
 });

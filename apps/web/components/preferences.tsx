@@ -1,4 +1,5 @@
 'use client';
+import { InstallApp } from './install';
 import {
   CircleUserRound,
   Palette,
@@ -326,6 +327,7 @@ export function Settings() {
             <p>{description}</p>
           </div>
         </div>
+        <InstallApp />
         {section === 'profile' && (
           <div className="card stack">
             <small>
