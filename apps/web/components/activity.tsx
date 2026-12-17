@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, Plus, ListFilter } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { z } from 'zod';
@@ -97,7 +98,7 @@ function Entry({
           </div>
         )}
         <Field
-          title="Wallet"
+          title={kind === 'EXPENSE' ? 'Wallet paid from' : 'Wallet received into'}
           name={prefix + 'walletId'}
           options={o.wallets}
           defaultValue={t?.walletId}
@@ -110,7 +111,7 @@ function Entry({
           defaultValue={t?.paymentMethod || 'OTHER'}
         />
         <Field
-          title="Category"
+          title="Category (optional)"
           key={kind}
           optional
           name={prefix + 'categoryId'}
@@ -137,6 +138,7 @@ function Entry({
       )}
       <Field
         title="Description (optional)"
+        placeholder={kind === 'INCOME' ? 'e.g. Monthly allowance' : 'e.g. Campus lunch'}
         name={prefix + 'description'}
         optional
         maxLength={500}
@@ -167,6 +169,7 @@ const transaction = (v: Values, prefix = '') => {
   return { ...x, isAllowance: x.kind === 'INCOME' ? !!x.isAllowance : undefined };
 };
 function Smart({ scan }: { scan: boolean }) {
+  const router = useRouter();
   const [draft, set] = useState<Draft>(),
     [files, load] = useState<Awaited<ReturnType<typeof extract>>>([]),
     [picked, pick] = useState<string[]>([]),
@@ -291,7 +294,7 @@ function Smart({ scan }: { scan: boolean }) {
         Expires {new Date(draft.expiresAt).toLocaleString()}. Only checked rows will be recorded together.
       </small>
       <Form
-        submit={'Confirm ' + picked.length + ' entries'}
+        confirmed submit={'Confirm ' + picked.length + ' entries'}
         message=""
         run={async (v) => {
           if (!picked.length) throw Error('Select a row.');
@@ -319,7 +322,7 @@ function Smart({ scan }: { scan: boolean }) {
             row.transaction.receiptId = saved.current.get(f);
           }
           await w('/input-drafts/' + draft.draftId + '/confirm', { rows });
-          savedEntry();
+          router.replace('/app/transactions');
         }}
       >
         {draft.candidates.map((c, i) => (
@@ -405,7 +408,7 @@ function FirstWallet() {
         </p>
         {create ? (
           <Form
-            submit="Create and continue"
+            confirmed submit="Create and continue"
             run={(v) => w('/wallets', { ...v, includeInBudget: !!v.includeInBudget })}
           >
             <WalletFields />
@@ -421,6 +424,7 @@ function FirstWallet() {
   );
 }
 function Movement() {
+  const router = useRouter();
   const o = useOptions(),
     w = useWrite(),
     d = useDay();
@@ -428,11 +432,11 @@ function Movement() {
     <CTA to="/app/wallets">Add a second wallet to transfer</CTA>
   ) : (
     <Form
-      submit="Record transfer"
+      confirmed submit="Record transfer"
       run={async (v) => {
         if (v.fromWalletId === v.toWalletId) throw Error('Choose two different wallets.');
         await w('/transfers', v);
-        savedEntry();
+        router.replace('/app/transactions');
       }}
     >
       <p>Record money already moved between your wallets.</p>
@@ -443,11 +447,8 @@ function Movement() {
     </Form>
   );
 }
-function savedEntry() {
-  sessionStorage.setItem('recorded', 'yes');
-  location.assign('/app/transactions');
-}
 export function Add() {
+  const router = useRouter();
   const [mode, choose] = useState('EXPENSE'),
     uploaded = useRef(new WeakMap<File, string>());
   const [tab, set] = useState(0),
@@ -542,7 +543,7 @@ export function Add() {
               </details>
               <Form
                 key={fav?.id}
-                submit="Save transaction"
+                confirmed submit={mode === 'INCOME' ? 'Add income' : 'Record expense'}
                 message=""
                 run={async (v, f) => {
                   const body = transaction(v);
@@ -561,7 +562,7 @@ export function Add() {
                     ...body,
                     receiptId: file ? uploaded.current.get(file) : undefined,
                   });
-                  savedEntry();
+                  router.replace('/app/transactions');
                 }}
               >
                 <Entry key={mode} t={fav || { kind: mode }} manual />
@@ -639,7 +640,7 @@ function Detail({ t }: { t: Tx }) {
         <>
           <details>
             <summary>Edit entry</summary>
-            <Form run={(v) => w(path, { ...transaction(v), expectedVersion }, 'PATCH')}>
+            <Form confirmed run={(v) => w(path, { ...transaction(v), expectedVersion }, 'PATCH')}>
               <Entry t={t} />
             </Form>
           </details>
@@ -682,7 +683,7 @@ function Detail({ t }: { t: Tx }) {
           {t.kind === 'EXPENSE' && (
             <details>
               <summary>Record a refund</summary>
-              <Form submit="Record refund" run={(v) => w(path + '/refunds', v)}>
+              <Form confirmed submit="Record refund" run={(v) => w(path + '/refunds', v)}>
                 <Field title="Refund" money name="amountPaise" />
                 <Field title="Wallet" name="walletId" options={o.wallets} />
                 <Field title="Received on" name="effectiveDate" type="date" max={d} defaultValue={d} />
@@ -695,7 +696,7 @@ function Detail({ t }: { t: Tx }) {
         <>
           <details>
             <summary>Reverse transaction</summary>
-            <Form submit="Reverse" run={(v) => w(path, { ...v, expectedVersion }, 'DELETE')}>
+            <Form confirmed submit="Reverse" run={(v) => w(path, { ...v, expectedVersion }, 'DELETE')}>
               <Field title="Reason" name="reason" />
               <Check required>Confirm reversal</Check>
             </Form>
@@ -755,13 +756,6 @@ function DayPicker({ day, pick }: { day: string; pick: (day: string) => void }) 
 }
 export function Transactions() {
   const today = useDay();
-  const [saved, notify] = useState(false);
-  useEffect(() => {
-    if (sessionStorage.getItem('recorded')) {
-      notify(true);
-      sessionStorage.removeItem('recorded');
-    }
-  }, []);
   const m = useMoney(),
     o = useOptions(),
     [filters, set] = useState<Values>({}),
@@ -794,11 +788,6 @@ export function Transactions() {
           <h2>Money in and out</h2>
           <p>Review your records or add a new entry.</p>
         </div>
-        {saved && (
-          <p role="status" className="success">
-            Transaction saved
-          </p>
-        )}
         <div className="row">
           <Sheet
             title="Add transaction"
@@ -993,7 +982,7 @@ export function Transactions() {
               ))
             ) : (
               <Empty>
-                No records here yet. Adjust your filters or <Link href="/app/add">add a transaction</Link>.
+                No entries match this view. <Link href="/app/add">Record an expense or income</Link> or adjust your filters.
               </Empty>
             );
           }}

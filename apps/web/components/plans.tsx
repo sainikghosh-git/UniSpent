@@ -51,7 +51,7 @@ export function Wallets() {
     <>
       <div className="row">
         <Sheet primary title="New wallet" trigger="Add wallet">
-          <Form reset run={(v) => w('/wallets', { ...v, includeInBudget: !!v.includeInBudget })}>
+          <Form confirmed reset run={(v) => w('/wallets', { ...v, includeInBudget: !!v.includeInBudget })}>
             <WalletFields />
           </Form>
         </Sheet>
@@ -59,7 +59,7 @@ export function Wallets() {
           <Sheet trigger="Transfer" title="Record a transfer">
             <Form
               reset
-              submit="Record transfer"
+              confirmed submit="Record transfer"
               run={(v) => {
                 if (v.fromWalletId === v.toWalletId) throw Error('Choose different wallets.');
                 return w('/transfers', v);
@@ -67,7 +67,7 @@ export function Wallets() {
             >
               <p>Record money already moved. No payment is initiated.</p>
               <Field title="From" name="fromWalletId" options={o.wallets} />
-              <Field title="To" name="toWalletId" options={o.wallets} />
+              <Field title="To" name="toWalletId" options={o.wallets} defaultValue={o.wallets[1]?.[0]} />
               <Field title="Amount" name="amountPaise" money />
               <Field title="Date" name="effectiveDate" type="date" max={d} defaultValue={d} />
               <Field title="Note" name="description" optional />
@@ -126,7 +126,7 @@ export function Wallets() {
                       {x.status === 'ACTIVE' && (
                         <>
                           <Sheet title="Edit wallet" trigger="Edit">
-                            <Form
+                            <Form confirmed
                               run={(v) =>
                                 w(
                                   base,
@@ -147,7 +147,7 @@ export function Wallets() {
                           </Sheet>
                           <Sheet title="Reconcile wallet" trigger="Adjust">
                             <Form
-                              submit="Record adjustment"
+                              confirmed submit="Record adjustment"
                               run={(v) => {
                                 const delta = (v.direction === 'SUBTRACT' ? '-' : '') + v.amount;
                                 const negative = BigInt(x.balancePaise) + BigInt(delta) < 0n;
@@ -209,7 +209,7 @@ export function Savings() {
                   <div className="row">
                     {['reserve', 'release'].map((a) => (
                       <Sheet key={a} trigger={label(a)} title={label(a) + ' funds'}>
-                        <Form reset submit={label(a)} run={(v) => w('/savings/' + g.id + '/' + a, v)}>
+                        <Form confirmed reset submit={label(a)} run={(v) => w('/savings/' + g.id + '/' + a, v)}>
                           <Field title="Wallet" name="walletId" options={o.wallets} />
                           <Field money title="Amount" name="amountPaise" />
                         </Form>
@@ -232,7 +232,7 @@ export function Savings() {
               </div>
             ))
           ) : (
-            <Empty art="goal">Add a goal for your next big purchase.</Empty>
+            <Empty art="goal">Create a goal, then reserve money from a wallet. Release it whenever you need it.</Empty>
           )
         }
       </List>
@@ -264,7 +264,7 @@ export function Budgets() {
   function editor(c: string, b?: Budget) {
     return (
       <Sheet primary={!b} trigger={b ? 'Edit' : 'Set budget'} title="Budget limit">
-        <Form
+        <Form confirmed
           run={(v) =>
             w(
               '/budgets' + (b ? '/' + b.id : ''),
@@ -321,7 +321,10 @@ export function Budgets() {
                       </div>
                     </>
                   ) : (
-                    cycle()
+                    <>
+                      <p>Choose the dates your allowance needs to cover. Then set a spending limit for that period.</p>
+                      {cycle()}
+                    </>
                   )}
                 </div>
               </div>
@@ -505,7 +508,7 @@ export function Recurring() {
                   <div className="row">
                     {x.dueDate <= d && (
                       <Sheet trigger="Confirm" title="Record paid occurrence">
-                        <Form
+                        <Form confirmed
                           run={(v) =>
                             w('/recurring/occurrences/' + x.id + '/confirm', {
                               paymentMethod: v.paymentMethod,

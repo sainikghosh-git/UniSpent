@@ -5,6 +5,83 @@ import { request, Fault, type Profile, type Payload } from './api';
 import { inr, label, query, today } from './utils';
 import { Form, Issue, Loading, LoadingRows, type Option } from '@/components/ui';
 import { theme } from '@/components/providers';
+import Link from 'next/link';
+import { CircleCheck, X } from 'lucide-react';
+import { feedback, type Notice } from './feedback';
+
+const Announce = createContext<(notice: Notice) => void>(() => {});
+function Feedback({ children }: { children: ReactNode }) {
+  const [notice, show] = useState<Notice>();
+  const [hover, setHover] = useState(false);
+  const [focused, setFocus] = useState(false);
+  const paused = hover || focused;
+  const { privacyMode } = useAccount();
+  useEffect(() => {
+    if (!notice || paused) return;
+    const timer = setTimeout(() => show(undefined), 8000);
+    return () => clearTimeout(timer);
+  }, [notice, paused]);
+  function dismiss() {
+    show(undefined);
+    setHover(false);
+    setFocus(false);
+  }
+  return (
+    <Announce.Provider value={show}>
+      {children}
+      <div aria-live="polite" aria-atomic="true">
+        {notice && (
+          <aside
+            className="confirmation"
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') dismiss();
+            }}
+          >
+            <CircleCheck aria-hidden="true" />
+            <div>
+              <strong>{notice.title}</strong>
+              {!privacyMode && <NoticeDetail notice={notice} />}
+              {(notice.activity || notice.walletId) && (
+                <Link onClick={dismiss} href={notice.activity ? '/app/transactions' : '/app/wallets'}>
+                  {notice.activity ? 'View activity' : 'View wallets'}
+                </Link>
+              )}
+            </div>
+            <button type="button" aria-label="Dismiss confirmation" onClick={dismiss}>
+              <X />
+            </button>
+          </aside>
+        )}
+      </div>
+    </Announce.Provider>
+  );
+}
+
+function NoticeDetail({ notice: n }: { notice: Notice }) {
+  const q = useRead<Item[]>(n.walletId ? '/wallets?limit=100' : '', true);
+  const wallet = (id?: string) => q.data?.data.find((w) => w.id === id);
+  const source = wallet(n.walletId);
+  const balance = n.balance && !q.isFetching && !q.isError && !q.isStale && source?.balancePaise;
+  return (
+    <>
+      <div>
+        {n.detail}
+        {n.walletId && <> {source?.name || 'your wallet'}</>}
+        {n.destination && <> to {wallet(n.destination)?.name || 'the destination wallet'}</>}
+      </div>
+      {balance && (
+        <div>
+          Current balance <b>{inr(balance)}</b>
+        </div>
+      )}
+    </>
+  );
+}
+
 const Account = createContext<Profile | null>(null);
 // Public navigation needs only the verified destination. No profile or credential is persisted.
 export function useDestination(enabled = true) {
@@ -97,7 +174,11 @@ export function Guard({ children, setup = false }: { children: ReactNode; setup?
         <LoadingRows />
       </main>
     );
-  return <Account.Provider value={user}>{children}</Account.Provider>;
+  return (
+    <Account.Provider value={user}>
+      <Feedback key={user.id}>{children}</Feedback>
+    </Account.Provider>
+  );
 }
 export function useAccount() {
   const p = useContext(Account);
@@ -133,6 +214,7 @@ export function useRead<T>(path: string, all = false) {
 export function useWrite() {
   const cache = useQueryClient(),
     p = useAccount(),
+    announce = useContext(Announce),
     keys = useRef(new Map<string, string>());
   return async function write<T = Record<string, unknown>>(
     path: string,
@@ -155,6 +237,10 @@ export function useWrite() {
     if (refresh) {
       if (path === '/me' || path === '/onboarding') cache.setQueryData(['me'], result);
       else void cache.invalidateQueries({ queryKey: [p.id] });
+    }
+    if (refresh && !(body instanceof FormData)) {
+      const notice = feedback(path, method, result.data, body);
+      if (notice) announce(p.privacyMode ? { title: notice.title } : notice);
     }
     return result.data;
   };

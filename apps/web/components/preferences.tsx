@@ -332,7 +332,7 @@ export function Settings() {
               {p.privacyMode ? 'Private account' : 'Signed in as ' + p.accountHint} · Financial history
               belongs to this account.
             </small>
-            <Form submit="Save profile" message="Profile saved." run={(v) => w('/me', v, 'PATCH')}>
+            <Form submit="Save profile" message="" run={(v) => w('/me', v, 'PATCH')}>
               <Field
                 title="Display name"
                 name="displayName"
@@ -361,7 +361,7 @@ export function Settings() {
           <div className="card stack">
             <Form
               submit="Save preferences"
-              message="Preferences saved."
+              message=""
               run={(v) =>
                 w(
                   '/me',
@@ -410,7 +410,7 @@ export function Settings() {
           <div className="card stack">
             <Form
               submit="Save notifications"
-              message="Notification preferences saved."
+              message=""
               run={(v) =>
                 w(
                   '/me',

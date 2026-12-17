@@ -66,7 +66,7 @@ export function GoalEditor({ g }: { g?: Goal }) {
     }
   }
   return (
-    <Form
+    <Form confirmed
       run={async (v) => {
         if (busy) throw Error('Please wait for the image to finish processing.');
         if (v.shoppingUrl) {

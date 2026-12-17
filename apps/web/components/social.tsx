@@ -242,7 +242,7 @@ function Group({ group: g, members }: { group: Item; members: Person[] }) {
   function reason(path: string, b: Bill, a = 'reverse') {
     return (
       <Sheet trigger={label(a)} title={label(a) + ' record'}>
-        <Form run={(v) => w(path + '/' + b.id + '/' + a, { ...v, expectedVersion: b.version })}>
+        <Form confirmed={path === '/settlements'} run={(v) => w(path + '/' + b.id + '/' + a, { ...v, expectedVersion: b.version })}>
           <Field title="Reason" name="reason" />
           <Check required>Confirm this change</Check>
         </Form>
@@ -323,7 +323,7 @@ function Group({ group: g, members }: { group: Item; members: Person[] }) {
           </Sheet>
           <Sheet trigger="Record repayment" title="External repayment">
             <Form
-              submit="Record repayment"
+              confirmed submit="Record repayment"
               run={(v) => w('/settlements', { ...v, payerMemberId: me.id, groupId: g.id })}
             >
               <p>
@@ -415,7 +415,7 @@ function Group({ group: g, members }: { group: Item; members: Person[] }) {
                 </small>
                 {b.status === 'PENDING' && b.receiverMemberId === me.id && (
                   <Form
-                    submit="Confirm received"
+                    confirmed submit="Confirm received"
                     run={(v) => w('/settlements/' + b.id + '/confirm', { ...v, expectedVersion: b.version })}
                   >
                     <Field title="Received into" name="walletId" options={o.wallets} />

@@ -226,12 +226,14 @@ export function Form({
   children,
   run,
   submit = 'Save',
+  confirmed = false,
   message = 'Saved',
   reset = false,
 }: {
   children?: ReactNode;
   run: (v: Values, f: HTMLFormElement) => Promise<unknown> | void;
   submit?: ReactNode;
+  confirmed?: boolean;
   message?: string;
   reset?: boolean;
 }) {
@@ -255,6 +257,7 @@ export function Form({
         const f = e.currentTarget;
         try {
           await run(fields(f), f);
+          if (confirmed) f.closest('dialog')?.close();
           if (reset) f.reset();
           ok(true);
         } catch (err) {
@@ -267,7 +270,7 @@ export function Form({
     >
       {children}
       <Issue error={error} />
-      {done && message && (
+      {done && !confirmed && message && (
         <p role="status" className="success">
           {message}
         </p>

@@ -437,11 +437,19 @@ details p {
   letter-spacing: 0.015em;
 }
 .hero h1 {
-  font-size: clamp(38px, 5.25vw, 72px);
-  font-weight: 720;
-  letter-spacing: -0.048em;
-  line-height: 1.06;
+  font-size: clamp(36px, 5vw, 68px);
+  font-kerning: normal;
+  font-weight: 580;
+  letter-spacing: -0.043em;
+  word-spacing: 0.035em;
+  line-height: 1.12;
   margin: 16px 0 22px;
+}
+.hero h1 em {
+  display: inline-block;
+  margin-top: 0.06em;
+  font-weight: 760;
+  letter-spacing: -0.052em;
 }
 .hero p {
   max-width: 46ch;
@@ -766,7 +774,7 @@ article.wide section:not(.hero) {
     text-align: center;
   }
   .hero h1 {
-    font-size: clamp(30px, 10.2vw, 60px);
+    font-size: clamp(29px, 9.95vw, 58px);
     margin: 14px 0 18px;
   }
   .hero p {
@@ -3185,5 +3193,35 @@ textarea:focus {
   }
   .noticeHeading p {
     margin-top: 12px;
+  }
+}
+
+.confirmation {
+  position: fixed;
+  z-index: 110;
+  right: 20px;
+  bottom: 24px;
+  width: min(390px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  padding: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.confirmation > svg { color: var(--accent); margin-top: 3px; }
+.confirmation strong { display: block; font-size: 16px; margin-bottom: 3px; }
+.confirmation a { color: var(--accent); display: inline-block; font-weight: 650; padding-top: 6px; }
+.confirmation button { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px; }
+@media (max-width: 1000px) {
+  .confirmation {
+    right: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }

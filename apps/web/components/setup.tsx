@@ -61,7 +61,7 @@ export function WalletFields({ v, prefix = '' }: { v?: Values; prefix?: string }
   const d = useDay();
   return (
     <>
-      <Field title="Wallet name" name={prefix + 'name'} maxLength={100} defaultValue={v?.name} />
+      <Field title="Wallet name" placeholder="e.g. Pocket cash" name={prefix + 'name'} maxLength={100} defaultValue={v?.name} />
       <Field
         title="Type"
         name={prefix + 'kind'}
@@ -84,7 +84,7 @@ export function WalletFields({ v, prefix = '' }: { v?: Values; prefix?: string }
       <Check name={prefix + 'includeInBudget'} defaultChecked={!v || !!v.includeInBudget}>
         Include in budget
       </Check>
-      <small>UPI linked to a bank uses the same balance. Count it only once.</small>
+      <small>Enter what you already have, not your next allowance. UPI linked to a bank uses the same balance. Count it only once.</small>
     </>
   );
 }

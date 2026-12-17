@@ -544,7 +544,7 @@ export default function Dashboard({ analytics = false }: { analytics?: boolean }
                       {x.description || label(x.kind)} <b>{m(x.amountPaise)}</b>
                     </Link>
                   ))}
-                  {!d.recentTransactions.length && <Empty>No entries this period.</Empty>}
+                  {!d.recentTransactions.length && <Empty>No entries this period. {d.distribution.length > 0 && <Link href="/app/add">Record an expense or income</Link>}</Empty>}
                 </div>
                 <div className="card">
                   <div className="spread">
