@@ -297,3 +297,9 @@ Frontend implemented for development with external acceptance pending. Resume fr
 - Frontend 3d6383b updates apps/web/app/globals.css, components/{activity,plans,social,notifications,preferences,ui/index}.tsx and lib/account.tsx. Shared selects keep native touch menus. Multiple wallets require a choice for new entries. Financial rules unchanged.
 - Web npm run build, lint and typecheck passed. npm run test:browser with focused feedback.spec.ts, refinement.spec.ts and scan.spec.ts cases passed 6/6 including keyboard selection, retained expense inputs, private income and transfers. Synthetic Chrome walkthrough covered all entry modes at 1280px light and 375px dark, plus mobile reserve/release, recurring and transfer dialogs. No live writes or physical-device acceptance.
 - Staging alias READY on 3d6383b. SSO enabled, both toolbar flags set off, signed-in Chrome showed no toolbar. Monitor probe 200/200/403/302/302. Next verify touch pickers and live confirmations during external acceptance. No Render or production changes.
+
+## 17 December 2026 · Install UniSpent
+
+- Web 4270579 shares components/install.tsx via providers across marketing and preferences, styled in app/globals.css. Existing manifest, service worker and authentication unchanged.
+- Web build, focused ESLint, typecheck and three Playwright checks in tests/refinement.spec.ts passed (Settings, simulated browser prompt and appinstalled, simulated iOS instructions and standalone). Next verify actual installation on physical devices.
+- Staging Preview READY on 4270579. SSO enabled, anonymous root 302. Vercel accepted both toolbar flags off. No production or backend deployment.
