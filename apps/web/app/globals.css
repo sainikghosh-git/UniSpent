@@ -3395,3 +3395,33 @@ textarea:focus {
   font-size: 14px;
   line-height: 1.5;
 }
+.top .installAction { position: relative; }
+.top .installAction .btn { font-size: 14px; padding-inline: 14px; white-space: nowrap; }
+.top .row .installAction p {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 270px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+@media (width > 970px) {
+  .links .installAction { display: none; }
+}
+@media (970px < width <= 1230px) {
+  .top .installAction .btn { padding-inline: 12px; }
+  .top .installAction .btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 970px) {
+  .top .row .installAction { display: none; }
+  .links .installAction { margin-block: 6px; }
+}

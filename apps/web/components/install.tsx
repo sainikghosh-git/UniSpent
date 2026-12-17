@@ -77,7 +77,7 @@ export function InstallApp() {
         aria-controls={request ? undefined : id}
         onClick={async () => show(request ? !(await request()) : !open)}
       >
-        <Download size={18} aria-hidden="true" /> Install UniSpent
+        <Download size={18} aria-hidden="true" /> <span>Install UniSpent</span>
       </Button>
       <p id={id} hidden={!open || !!request} role="status">
         {ios

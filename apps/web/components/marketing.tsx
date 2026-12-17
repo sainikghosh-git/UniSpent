@@ -86,6 +86,7 @@ export function Website({ children }: { children: ReactNode }) {
                   {name}
                 </Link>
               ))}
+              {path === '/' && <InstallApp />}
               {!checking && (
                 <Link className="mobile" href={secondary}>
                   {secondaryText}
@@ -109,6 +110,7 @@ export function Website({ children }: { children: ReactNode }) {
                 <Moon className="transparent" />
                 <Sun className="white" />
               </Button>
+              {path === '/' && <InstallApp />}
               {checking ? (
                 <span className="sessionCheck">Checking…</span>
               ) : (
@@ -814,7 +816,6 @@ export function Home() {
               Use the bottom bar for quick entry, budgets and Smart Scan. Install from a supported browser.
               Account activity needs a connection.
             </p>
-            <InstallApp />
             <Phone />
           </div>
           <div className="card promo">

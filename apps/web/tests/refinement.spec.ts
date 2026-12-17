@@ -212,10 +212,12 @@ test('Install UniSpent shows iOS steps and hides in standalone mode', async ({ p
   });
   await page.goto('/');
   const install = page.getByRole('button', { name: 'Install UniSpent', exact: true });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.locator('.top nav .installAction button')).toBeVisible();
   await install.click();
-  await expect(page.getByText('In Safari, tap Share', { exact: false })).toBeVisible();
+  await expect(page.locator('.top nav').getByText('In Safari, tap Share', { exact: false })).toBeVisible();
   await page.goto('/#installed');
   await page.reload();
-  await expect(page.locator('.installStory')).toBeVisible();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(install).toHaveCount(0);
 });
