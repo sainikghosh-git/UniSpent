@@ -1,6 +1,19 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarDays, Plus, ListFilter } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ArrowLeftRight,
+  CalendarDays,
+  Plus,
+  ListFilter,
+  Check as Tick,
+  Wallet,
+  PenLine,
+  ScanLine,
+  TextQuote,
+  Undo2,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,7 +21,19 @@ import { z } from 'zod';
 import { useMoney, useDay, useWrite, useOptions, useAccount, Action, Read, List } from '@/lib/account';
 import { label, query, rupees, shift } from '@/lib/utils';
 import { request } from '@/lib/api';
-import { Button, CTA, Form, Sheet, Empty, Issue, Loading, Check, Field, type Values } from './ui';
+import {
+  Button,
+  CTA,
+  Form,
+  Sheet,
+  Empty,
+  Issue,
+  Loading,
+  Check,
+  Field,
+  type Option,
+  type Values,
+} from './ui';
 import { WalletFields } from './setup';
 import type { extract } from '@/lib/reader';
 type Tx = {
@@ -38,8 +63,99 @@ type Candidate = Partial<Tx> & {
   categorySuggestion?: string;
 };
 type Draft = { draftId: string; expiresAt: string; candidates: Candidate[] };
-export const methods = ['UPI', 'CASH', 'CARD', 'BANK_TRANSFER', 'OTHER'];
+export const methods: Option[] = [['UPI', 'UPI'], 'CASH', 'CARD', 'BANK_TRANSFER', 'OTHER'];
 const mime = 'image/png,image/jpeg,image/webp,application/pdf';
+function Amount({
+  initial,
+  name = 'amountPaise',
+  quick = false,
+}: {
+  initial?: string;
+  name?: string;
+  quick?: boolean;
+}) {
+  return (
+    <div className="amountPanel">
+      <Field title="Amount" name={name} money defaultValue={initial ? rupees(initial) : ''} />
+      {quick && (
+        <div className="quick" role="group" aria-label="Set amount">
+          {[20, 50, 100, 200].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={(e) => {
+                const input = e.currentTarget.form?.elements.namedItem(name);
+                if (input instanceof HTMLInputElement) {
+                  input.value = String(n);
+                  input.dispatchEvent(new Event('input', { bubbles: true }));
+                  input.focus();
+                }
+              }}
+            >
+              ₹{n}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WalletPicker({
+  title,
+  name,
+  initial,
+  prompt,
+}: {
+  title: string;
+  name: string;
+  initial?: string;
+  prompt?: boolean;
+}) {
+  const o = useOptions(),
+    money = useMoney();
+  const preset =
+    o.wallets.find(([id]) => id === initial)?.[0] ??
+    (!prompt && !initial && o.wallets.length === 1 ? o.wallets[0][0] : '');
+  const [choice, choose] = useState<string>();
+  const current = choice === undefined ? preset : o.wallets.some(([id]) => id === choice) ? choice : '';
+  const selected = o.balances?.find((x) => x.id === current);
+  return (
+    <div className="walletPicker">
+      <Field
+        title={title}
+        name={name}
+        options={current && preset ? o.wallets : [['', 'Choose a wallet'], ...o.wallets]}
+        value={current}
+        onChange={(e) => choose(e.target.value)}
+      />
+      {selected && (
+        <small aria-live="polite">
+          <Wallet aria-hidden="true" /> Balance <b>{money(selected.balancePaise)}</b>
+        </small>
+      )}
+    </div>
+  );
+}
+
+export function TransferFields() {
+  const d = useDay();
+  return (
+    <>
+      <p className="entryNote">
+        Record money you already moved. This changes both wallet balances without counting as income or
+        spending.
+      </p>
+      <div className="entryFields columns">
+        <Amount quick />
+        <WalletPicker name="fromWalletId" title="From wallet" prompt />
+        <WalletPicker name="toWalletId" title="To wallet" prompt />
+        <Field title="Date" name="effectiveDate" type="date" max={d} defaultValue={d} />
+        <Field title="Note (optional)" name="description" optional maxLength={500} />
+      </div>
+    </>
+  );
+}
 function Entry({
   t,
   prefix = '',
@@ -54,10 +170,7 @@ function Entry({
   const o = useOptions(),
     d = useDay(),
     [kind, set] = useState(t?.kind || 'EXPENSE'),
-    cats = o.categories(kind),
-    m = useMoney(),
-    [wallet, choose] = useState(t?.walletId);
-  const selected = o.balances?.find((x) => x.id === (wallet || o.wallets[0]?.[0]));
+    cats = o.categories(kind);
   return (
     <div className="stack">
       <div className="entryFields columns">
@@ -72,37 +185,11 @@ function Entry({
             onChange={(e) => set(e.target.value)}
           />
         )}
-        <Field
-          title="Amount"
-          name={prefix + 'amountPaise'}
-          money
-          defaultValue={t?.amountPaise ? rupees(t.amountPaise) : ''}
-        />
-        {manual && (
-          <div className="quick">
-            {[20, 50, 100, 200].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={(e) => {
-                  const input = e.currentTarget.form?.elements.namedItem('amountPaise');
-                  if (input instanceof HTMLInputElement) {
-                    input.value = String(n);
-                    input.focus();
-                  }
-                }}
-              >
-                ₹{n}
-              </button>
-            ))}
-          </div>
-        )}
-        <Field
+        <Amount initial={t?.amountPaise} name={prefix + 'amountPaise'} quick={manual} />
+        <WalletPicker
           title={kind === 'EXPENSE' ? 'Wallet paid from' : 'Wallet received into'}
           name={prefix + 'walletId'}
-          options={o.wallets}
-          defaultValue={t?.walletId}
-          onChange={(e) => choose(e.target.value)}
+          initial={t?.walletId}
         />
         <Field
           title="Payment method"
@@ -126,11 +213,6 @@ function Entry({
           defaultValue={t?.effectiveDate || d}
         />
       </div>
-      {selected && (
-        <p className="available">
-          {selected.name} · Wallet balance {m(selected.balancePaise)}
-        </p>
-      )}
       {kind === 'INCOME' && (
         <Check name={prefix + 'isAllowance'} defaultChecked={t?.isAllowance}>
           Allowance received
@@ -145,9 +227,10 @@ function Entry({
         defaultValue={t?.description || ''}
       />
       <details open={!!t?.merchant || !!t?.notes}>
-        <summary>Merchant & notes</summary>
+        <summary>Merchant & notes (optional)</summary>
         <Field
           title="Merchant"
+          placeholder="Shop or business name"
           optional
           name={prefix + 'merchant'}
           maxLength={100}
@@ -222,6 +305,17 @@ function Smart({ scan }: { scan: boolean }) {
           );
         }}
       >
+        <div className="smartIntro">
+          {scan && <Image src="/camera.webp" alt="" height={68} width={68} />}
+          <div>
+            <h3>{scan ? 'Scan a receipt' : 'Describe your transactions'}</h3>
+            <p>
+              {scan
+                ? 'Choose images or a text PDF. Check the extracted text before sending it for review.'
+                : 'Enter one item per line. Review each amount and wallet before saving.'}
+            </p>
+          </div>
+        </div>
         <Field
           title="Language"
           name="locale"
@@ -233,11 +327,9 @@ function Smart({ scan }: { scan: boolean }) {
         />
         {scan ? (
           <>
-            <Image src="/camera.webp" alt="" height={86} width={86} />
-            <p>
-              Images use English OCR on this device. PDFs need selectable text. Check and edit the extracted
-              text before sending it for review. Remove private identifiers.
-            </p>
+            <small>
+              Image text is read on this device in English. Remove private identifiers before review.
+            </small>
             <label
               className="drop"
               onDragOver={(e) => e.preventDefault()}
@@ -280,9 +372,9 @@ function Smart({ scan }: { scan: boolean }) {
           <>
             <label>
               What did you spend or receive?
-              <textarea name="text" maxLength={2000} placeholder="Chai 30, metro 50" required />
+              <textarea name="text" maxLength={2000} rows={4} placeholder={'Chai 30\nMetro 50'} required />
             </label>
-            <small>Rule-based drafts work without external AI. Check each amount before confirming.</small>
+            <small>Preparing a draft won’t change your balance.</small>
           </>
         )}
       </Form>
@@ -294,7 +386,8 @@ function Smart({ scan }: { scan: boolean }) {
         Expires {new Date(draft.expiresAt).toLocaleString()}. Only checked rows will be recorded together.
       </small>
       <Form
-        confirmed submit={'Confirm ' + picked.length + ' entries'}
+        confirmed
+        submit={'Confirm ' + picked.length + ' entries'}
         message=""
         run={async (v) => {
           if (!picked.length) throw Error('Select a row.');
@@ -408,7 +501,8 @@ function FirstWallet() {
         </p>
         {create ? (
           <Form
-            confirmed submit="Create and continue"
+            confirmed
+            submit="Create and continue"
             run={(v) => w('/wallets', { ...v, includeInBudget: !!v.includeInBudget })}
           >
             <WalletFields />
@@ -426,24 +520,20 @@ function FirstWallet() {
 function Movement() {
   const router = useRouter();
   const o = useOptions(),
-    w = useWrite(),
-    d = useDay();
+    w = useWrite();
   return o.wallets.length < 2 ? (
     <CTA to="/app/wallets">Add a second wallet to transfer</CTA>
   ) : (
     <Form
-      confirmed submit="Record transfer"
+      confirmed
+      submit="Record transfer"
       run={async (v) => {
         if (v.fromWalletId === v.toWalletId) throw Error('Choose two different wallets.');
         await w('/transfers', v);
         router.replace('/app/transactions');
       }}
     >
-      <p>Record money already moved between your wallets.</p>
-      <Field money title="Amount" name="amountPaise" />
-      <Field name="fromWalletId" title="From" options={o.wallets} />
-      <Field name="toWalletId" title="To" options={o.wallets} defaultValue={o.wallets[1]?.[0]} />
-      <Field title="Date" name="effectiveDate" type="date" max={d} defaultValue={d} />
+      <TransferFields />
     </Form>
   );
 }
@@ -466,24 +556,34 @@ export function Add() {
   if (!o.wallets.length) return <FirstWallet />;
   return (
     <div className="stack card composer">
-      <div className="row tabs">
-        {['Manual entry', 'Smart Entry', 'Smart Scan'].map((s, i) => (
-          <Button key={s} variant={i === tab ? 'primary' : 'ghost'} onClick={() => set(i)}>
-            {s}
-          </Button>
-        ))}
+      <div className="row tabs" role="group" aria-label="Entry method">
+        {['Manual entry', 'Smart Entry', 'Smart Scan'].map((s, i) => {
+          const Icon = [PenLine, TextQuote, ScanLine][i];
+          return (
+            <Button
+              key={s}
+              aria-pressed={i === tab}
+              variant={i === tab ? 'primary' : 'ghost'}
+              onClick={() => set(i)}
+            >
+              <Icon aria-hidden="true" />
+              {s}
+            </Button>
+          );
+        })}
       </div>
       {tab ? (
         <Smart key={tab} scan={tab === 2} />
       ) : (
         <>
-          <div className="kinds">
+          <div className="kinds" role="group" aria-label="Transaction type">
             {['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND'].map((k, i) => (
               <button
                 type="button"
                 key={k}
                 aria-pressed={mode === k}
                 onClick={() => {
+                  if (mode === k) return;
                   pick(undefined);
                   choose(k);
                 }}
@@ -495,13 +595,17 @@ export function Add() {
                   alt=""
                 />
                 {label(k)}
+                {mode === k && <Tick aria-hidden="true" />}
               </button>
             ))}
           </div>
           {mode === 'TRANSFER' ? (
             <Movement />
           ) : mode === 'REFUND' ? (
-            <div className="stack">
+            <div className="refundGuide stack">
+              <h3>
+                <Undo2 aria-hidden="true" /> Link a refund to a purchase
+              </h3>
               <p>
                 Choose the original expense, open Details and select Record a refund. This keeps the refund
                 linked to your purchase.
@@ -510,7 +614,14 @@ export function Add() {
             </div>
           ) : (
             <>
-              <details>
+              <div className="entryIntro">
+                <p className="entryNote">
+                  {mode === 'EXPENSE'
+                    ? 'Deducts the amount from the wallet you paid with.'
+                    : 'Adds the amount to the wallet you received it in.'}
+                </p>
+              </div>
+              <details className="favourites">
                 <summary>Use a favourite</summary>
                 <List<{ id: string; label: string; transaction: Tx }> path="/favorites">
                   {(xs) =>
@@ -543,7 +654,8 @@ export function Add() {
               </details>
               <Form
                 key={fav?.id}
-                confirmed submit={mode === 'INCOME' ? 'Add income' : 'Record expense'}
+                confirmed
+                submit={mode === 'INCOME' ? 'Add income' : 'Record expense'}
                 message=""
                 run={async (v, f) => {
                   const body = transaction(v);
@@ -582,7 +694,7 @@ export function Add() {
       )}
       <small>
         Original receipt storage is {p.retainReceipts ? 'available with Smart Scan' : 'off'}.{' '}
-        <Link href="/app/settings">Manage preferences</Link>
+        <Link href="/app/settings?section=appearance">Manage preferences</Link>
       </small>
     </div>
   );
@@ -617,7 +729,6 @@ function Receipt({ id }: { id: string }) {
 function Detail({ t }: { t: Tx }) {
   const m = useMoney(),
     w = useWrite(),
-    o = useOptions(),
     d = useDay(),
     path = '/transactions/' + t.id,
     canReverse =
@@ -685,7 +796,7 @@ function Detail({ t }: { t: Tx }) {
               <summary>Record a refund</summary>
               <Form confirmed submit="Record refund" run={(v) => w(path + '/refunds', v)}>
                 <Field title="Refund" money name="amountPaise" />
-                <Field title="Wallet" name="walletId" options={o.wallets} />
+                <WalletPicker title="Refund received into" name="walletId" />
                 <Field title="Received on" name="effectiveDate" type="date" max={d} defaultValue={d} />
               </Form>
             </details>
@@ -982,7 +1093,8 @@ export function Transactions() {
               ))
             ) : (
               <Empty>
-                No entries match this view. <Link href="/app/add">Record an expense or income</Link> or adjust your filters.
+                No entries match this view. <Link href="/app/add">Record an expense or income</Link> or adjust
+                your filters.
               </Empty>
             );
           }}

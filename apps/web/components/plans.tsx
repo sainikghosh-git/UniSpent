@@ -17,7 +17,7 @@ import { SafeCard, type Safe, type Goal, type Budget, type Overview } from './da
 import { CycleFields, WalletFields, type Cycle } from './setup';
 import { Form, Field, Check, Sheet, Empty, Issue } from './ui';
 import { GoalEditor, Wish } from './wishlist';
-import { methods } from './activity';
+import { methods, TransferFields } from './activity';
 type Wallet = Item & {
   balancePaise: string;
   includeInBudget: boolean;
@@ -58,19 +58,13 @@ export function Wallets() {
         {o.wallets.length > 1 && (
           <Sheet trigger="Transfer" title="Record a transfer">
             <Form
-              reset
               confirmed submit="Record transfer"
               run={(v) => {
                 if (v.fromWalletId === v.toWalletId) throw Error('Choose different wallets.');
                 return w('/transfers', v);
               }}
             >
-              <p>Record money already moved. No payment is initiated.</p>
-              <Field title="From" name="fromWalletId" options={o.wallets} />
-              <Field title="To" name="toWalletId" options={o.wallets} defaultValue={o.wallets[1]?.[0]} />
-              <Field title="Amount" name="amountPaise" money />
-              <Field title="Date" name="effectiveDate" type="date" max={d} defaultValue={d} />
-              <Field title="Note" name="description" optional />
+              <TransferFields />
             </Form>
           </Sheet>
         )}
@@ -210,7 +204,12 @@ export function Savings() {
                     {['reserve', 'release'].map((a) => (
                       <Sheet key={a} trigger={label(a)} title={label(a) + ' funds'}>
                         <Form confirmed reset submit={label(a)} run={(v) => w('/savings/' + g.id + '/' + a, v)}>
-                          <Field title="Wallet" name="walletId" options={o.wallets} />
+                          <p>
+                            {a === 'reserve'
+                              ? 'Set money aside in this wallet. Its balance stays the same, but less is available to spend.'
+                              : 'Choose the wallet where you reserved the money to make it available again.'}
+                          </p>
+                          <Field title="Wallet" name="walletId" options={o.walletChoices} />
                           <Field money title="Amount" name="amountPaise" />
                         </Form>
                       </Sheet>
@@ -432,7 +431,7 @@ export function Recurring() {
           <Field name="label" title="Name" defaultValue={r?.label} />
           <Field name="kind" title="Type" options={['EXPENSE', 'INCOME']} defaultValue={r?.kind} />
           <Field name="amountPaise" title="Amount" money defaultValue={r ? rupees(r.amountPaise) : ''} />
-          <Field name="walletId" title="Wallet" options={o.wallets} defaultValue={r?.walletId} />
+          <Field name="walletId" title="Wallet" options={o.walletChoices} defaultValue={r?.walletId} />
           <Field
             name="categoryId"
             optional

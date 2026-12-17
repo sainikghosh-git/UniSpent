@@ -273,8 +273,10 @@ export function choices(rows?: Item[], blank?: string): Option[] {
 export function useOptions() {
   const w = useRead<Item[]>('/wallets?limit=100', true),
     c = useRead<Item[]>('/categories?limit=100', true);
+  const wallets = choices(w.data?.data);
   return {
-    wallets: choices(w.data?.data),
+    wallets,
+    walletChoices: wallets.length === 1 ? wallets : [['', 'Choose a wallet'] as Option, ...wallets],
     balances: w.data?.data,
     categoryRows: c.data?.data,
     categories: (kind?: string, blank = 'No category') =>

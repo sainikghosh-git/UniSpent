@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Fault } from '@/lib/api';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
-import { ArrowRight, LoaderCircle, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, LoaderCircle, X } from 'lucide-react';
 import { Button } from './button';
 import { label, paise } from '@/lib/utils';
 export { Button };
@@ -135,6 +135,14 @@ export function Empty({ children, art = 'journal' }: { children: ReactNode; art?
     </div>
   );
 }
+export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="selectControl">
+      <select {...props} />
+      <ChevronDown aria-hidden="true" />
+    </span>
+  );
+}
 export type Option = string | [string, string];
 export function Field({
   title,
@@ -164,7 +172,7 @@ export function Field({
         {title}
         {money ? ' (₹)' : ''}
         {options ? (
-          <select
+          <Select
             name={props.name}
             defaultValue={props.defaultValue}
             value={props.value}
@@ -184,7 +192,12 @@ export function Field({
                 </option>
               );
             })}
-          </select>
+          </Select>
+        ) : props.type === 'date' ? (
+          <span className="dateControl">
+            <input required={!optional} {...props} />
+            <CalendarDays aria-hidden="true" />
+          </span>
         ) : (
           <input
             required={!optional}
@@ -245,6 +258,7 @@ export function Form({
   return (
     <form
       method="post"
+      aria-busy={busy}
       className="stack"
       onChange={() => ok(false)}
       onSubmit={async (e) => {
@@ -276,8 +290,9 @@ export function Form({
         </p>
       )}
       <Button disabled={busy || !!cooldown}>
-        {busy ? <LoaderCircle className="animate-spin" /> : null}
+        {busy ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
         {submit}
+        {busy && <span className="sr-only"> Processing</span>}
       </Button>
     </form>
   );

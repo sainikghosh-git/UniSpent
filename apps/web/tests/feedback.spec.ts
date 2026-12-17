@@ -90,6 +90,20 @@ for (const kind of ['EXPENSE', 'INCOME', 'TRANSFER'])
         .filter({ hasText: kind === 'TRANSFER' ? 'Transfer' : 'Income' })
         .click();
     const amount = page.locator('input[name=amountPaise]');
+    const wallet = page.locator(kind === 'TRANSFER' ? 'select[name=fromWalletId]' : 'select[name=walletId]');
+    await expect(wallet).toHaveValue('');
+    await wallet.selectOption('cash');
+    if (kind === 'TRANSFER') await page.locator('select[name=toWalletId]').selectOption('bank');
+    if (kind === 'EXPENSE') {
+      const method = page.locator('select[name=paymentMethod]');
+      await method.selectOption('CARD');
+      await method.press('Space');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Enter');
+      await expect(method).toHaveValue('UPI');
+      await page.locator('.quick button').last().click();
+      await expect(amount).toHaveValue('200');
+    }
     await amount.fill('250');
     const save = page.getByRole('button', {
       name: kind === 'TRANSFER' ? 'Record transfer' : privateMode ? 'Add income' : 'Record expense',
@@ -101,6 +115,7 @@ for (const kind of ['EXPENSE', 'INCOME', 'TRANSFER'])
       await expect(page.locator('form .issue')).toBeVisible();
       await expect(toast).toHaveCount(0);
       await expect(amount).toHaveValue('250');
+      await expect(wallet).toHaveValue('cash');
     }
     await save.click();
     await expect(page).toHaveURL(/app\/transactions$/);

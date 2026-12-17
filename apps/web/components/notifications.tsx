@@ -22,7 +22,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccount, useDay, useRead, useWrite } from '@/lib/account';
 import { shift } from '@/lib/utils';
-import { Issue, LoadingRows } from './ui';
+import { Issue, LoadingRows, Select } from './ui';
 const kinds = {
   BUDGET_THRESHOLD: [
     'Budgets',
@@ -273,7 +273,7 @@ function Inbox({ compact = false }: { compact?: boolean }) {
                 </button>
               ))}
             </div>
-            <select
+            <Select
               aria-label="Notification category"
               value={category}
               onChange={(e) => pick(e.target.value)}
@@ -282,7 +282,7 @@ function Inbox({ compact = false }: { compact?: boolean }) {
               {categories.map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         <button className="readAll" disabled={!count || !!busy || !!q.error} onClick={() => void read()}>

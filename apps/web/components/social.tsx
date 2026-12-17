@@ -201,7 +201,7 @@ function Split({ members, base, me }: { members: Person[]; base: string; me: Per
       <Issue error={o.error} />
       <Field name="description" title="Bill" />
       <Field name="amountPaise" money title="Total" />
-      <Field title="Paid from" name="walletId" options={o.wallets} />
+      <Field title="Paid from" name="walletId" options={o.walletChoices} />
       <Field name="categoryId" title="Category" options={o.categories('EXPENSE')} optional />
       <Field name="date" title="Date" type="date" max={day} defaultValue={day} />
       <Field
@@ -337,7 +337,7 @@ function Group({ group: g, members }: { group: Item; members: Person[] }) {
                   .filter((x) => !x.isSelf && x.status === 'ACTIVE')
                   .map((x) => [x.id, x.displayName] as Option)}
               />
-              <Field name="walletId" options={o.wallets} title="Wallet" />
+              <Field name="walletId" options={o.walletChoices} title="Paid from" />
               <Field name="amountPaise" title="Amount" money />
               <Field name="effectiveDate" title="Date" type="date" max={d} defaultValue={d} />
             </Form>
@@ -418,7 +418,7 @@ function Group({ group: g, members }: { group: Item; members: Person[] }) {
                     confirmed submit="Confirm received"
                     run={(v) => w('/settlements/' + b.id + '/confirm', { ...v, expectedVersion: b.version })}
                   >
-                    <Field title="Received into" name="walletId" options={o.wallets} />
+                    <Field title="Received into" name="walletId" options={o.walletChoices} />
                   </Form>
                 )}
                 {active &&

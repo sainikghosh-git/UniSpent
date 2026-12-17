@@ -31,7 +31,7 @@ import {
 } from '@/lib/account';
 import { request } from '@/lib/api';
 import { query, shift, label } from '@/lib/utils';
-import { Field, Form, Sheet, Check, CTA, Empty, Issue, type Values } from './ui';
+import { Field, Form, Sheet, Check, CTA, Empty, Issue, type Values, Select } from './ui';
 import { lifestyles } from './setup';
 import { Logout } from './shell';
 import { FAQ, Contact } from './marketing';
@@ -295,7 +295,7 @@ export function Settings() {
     <div className="settingsLayout">
       <label className="sectionSelect">
         Settings section
-        <select
+        <Select
           value={section}
           onChange={(e) => window.history.pushState(null, '', '?section=' + e.target.value)}
         >
@@ -304,7 +304,7 @@ export function Settings() {
               {name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <nav aria-label="Settings sections">
         {sections.map(([key, name, I]) => (
