@@ -221,3 +221,25 @@ test('Install UniSpent shows iOS steps and hides in standalone mode', async ({ p
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(install).toHaveCount(0);
 });
+
+test('signup handles an unavailable session check without submitting credentials', async ({ page }) => {
+  await page.route('**/api/v1/me', route => route.fulfill({
+    status: 502, body: 'Bad Gateway',
+    headers: { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' },
+  }));
+  await page.goto('/signup');
+  await expect(page.locator('.issue[role=alert]')).toContainText('couldn’t check your session');
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+});
+
+test('restricted preview offers verification instead of collecting signup passwords', async ({ page }) => {
+  test.skip(process.env.VERCEL_ENV !== 'preview', 'Requires a Preview build');
+  await page.route('**/api/v1/me', route => route.fulfill({
+    status: 401, json: { success: false },
+    headers: { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' },
+  }));
+  await page.goto('/signup');
+  await expect(page.getByText(/Email registration is closed/)).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Verify email' })).toHaveAttribute('href', '/verify-email');
+});

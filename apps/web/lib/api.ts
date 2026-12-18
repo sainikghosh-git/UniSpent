@@ -127,6 +127,8 @@ export async function request<T>(
         sessionStorage.setItem('wait:' + source, String(Math.max(until, deadline(source))));
       throw limited(until, code);
     }
+    if (path === '/me' && [502, 503, 504].includes(res.status))
+      throw new Fault(res.status, 'We couldn’t check your session. Wait a moment and try again.', code);
     const hints: Record<string, string> = {
       INSUFFICIENT_FUNDS:
         'The selected wallet cannot cover this amount. Choose another wallet or reduce the amount.',

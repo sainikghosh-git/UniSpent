@@ -21,6 +21,10 @@ const names: Record<string, string> = {
 };
 type Credentials = { email: string; password: string; name: string; otp: string };
 export default function Auth() {
+  return <AuthScreen />;
+}
+
+export function AuthScreen({ preview = false }: { preview?: boolean }) {
   const page = usePathname().slice(1),
     login = page === 'login',
     signup = page === 'signup',
@@ -28,6 +32,7 @@ export default function Auth() {
     reset = page === 'reset-password',
     callback = page === 'auth/callback';
   const entry = login || signup;
+  const restricted = signup && preview;
   const session = useDestination(entry);
   useEffect(() => {
     if (entry && !session.checking && session.destination) location.replace(session.destination);
@@ -128,10 +133,12 @@ export default function Auth() {
     <main className="auth" id="main">
       <div className="stack">
         <Brand />
-        <h1>{names[page]}</h1>
+        <h1>{restricted ? 'Preview access' : names[page]}</h1>
         {entry && (
           <p>
-            {signup
+            {restricted
+              ? 'Email registration is closed during testing. Already invited? Verify your email or sign in.'
+              : signup
               ? 'Create a free account with your email or Google.'
               : 'Sign in to continue to your student dashboard.'}
           </p>
@@ -159,7 +166,7 @@ export default function Auth() {
                   <Image src="/google-g.svg" alt="" width={20} height={20} unoptimized />
                   Continue with Google <ArrowRight />
                 </Button>
-                <small className="text-center">or use your email</small>
+                {!restricted && <small className="text-center">or use your email</small>}
               </>
             )}
             {(verify || reset) && (
@@ -168,7 +175,9 @@ export default function Auth() {
                 code. Check spam if needed.
               </p>
             )}
-            <form
+            {restricted ? (
+              <CTA to="/verify-email">Verify email</CTA>
+            ) : <form
               aria-busy={busy}
               method="post"
               onSubmit={handleSubmit((v) => send(signup ? 'register' : page, v))}
@@ -245,7 +254,7 @@ export default function Auth() {
                   Resend code {count > 0 && !blocked ? 'in ' + count + 's' : ''}
                 </Button>
               )}
-            </form>
+            </form>}
             {login ? (
               <div className="spread">
                 <Link href="/signup">Create an account</Link>
