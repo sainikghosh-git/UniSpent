@@ -1,13 +1,15 @@
-# UniSpent private staging
+# UniSpent tester staging
 
-## Live deployment · 16 December 2026
+**19 December owner direction** — Keep Vercel Authentication OFF for unispent-staging. Anonymous signup page access should return 200 and anonymous proxied profile access 401. Allow staging registration with mandatory verification. Keep application login and the backend staging key intact. Earlier SSO instructions below are historical.
+
+## Live deployment · 19 December 2026
 
 | Component | Target | Last verified result |
 |---|---|---|
-| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 32f9397, Node 26.x |
-| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit f162709, native Node 26.15.0, Singapore Free |
+| Vercel | [Tester Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 91c16fa, Node 26.x |
+| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit 91c16fa, native Node 26.15.0, Singapore Free |
 | Neon | long-dawn-71234352 · br-odd-salad-bitx6m07 · neondb | Schema-only branch, no expiration, PostgreSQL 18.7, eight migrations current |
-| Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up disabled, automatic login after verification off, reset revocation on, localhost off |
+| Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up enabled, automatic login after verification off, reset revocation on, localhost off |
 | Auth mail | Brevo custom SMTP | Saved on staging and read back from Neon with the verified UniSpent sender, smtp-relay.brevo.com and port 587 |
 | Storage | Private unispent-receipts bucket on staging | Separate read and write credentials, anonymous read denied, signed GET matched synthetic bytes |
 
@@ -29,11 +31,9 @@ No master deployment. Previous Preview deployment `dpl_JBuFx4wTUK5562PLEH78Y6Hc7
 
 ### Test access and auth mail
 
-Use a Vercel-authorized browser at the stable Preview origin. The dedicated Brevo key belongs only in this branch’s Better Auth email provider. Monitor expiration and inactivity in Brevo. For rotation, replace it in Neon, verify delivery, then retire the old key with owner authorization. No SMTP password belongs in Render, Vercel or Git.
+Use a fresh browser session at the stable Preview origin. The dedicated Brevo key belongs only in this branch’s Better Auth email provider. Monitor expiration and inactivity in Brevo. For rotation, replace it in Neon, verify delivery, then retire the old key with owner authorization. No SMTP password belongs in Render, Vercel or Git.
 
-Keep email registration closed at both the application and provider. Two owner-approved synthetic aliases were provisioned without passwords and initially unverified. The Neon SMTP test returned success. A keyed POST to /api/v1/auth/resend for the first alias returned 202 ACCEPTED with no-store. Account testing paused at the owner's request. Inbox delivery and OTP completion remain unconfirmed.
-
-When the owner resumes, open [Verify email](https://unispent-staging-git-staging-shoorveer.vercel.app/verify-email), enter the first test alias and request a fresh code. Complete verification, then [request a password reset](https://unispent-staging-git-staging-shoorveer.vercel.app/forgot-password) to set a unique password. Enter codes only on the Preview. Repeat for the second identity before cross-account checks. The console displayed a general unrestricted signup notice despite the branch email setting. Verify the independent Google account creation policy and same-address linking under owner consent before widening access. A plus-address and the parent Google address are different identities for this test.
+Use [tester signup](https://unispent-staging-git-staging-shoorveer.vercel.app/signup) in an isolated profile. A successful registration requires an inbox code and separate sign-in. Two older passwordless fixtures are unrelated to new registrations. Test Google consent and linking separately.
 
 ## Database operations
 
@@ -45,19 +45,34 @@ Historical incident on the empty staging branch only: migration 202612160001_fin
 
 ## Hosted evidence and outstanding checks
 
+- 19 December, revision 91c16fa. Fresh browser registration, Brevo inbox delivery, OTP, separate login, saved onboarding, dashboard reload, logout, recovery, session revocation and old password rejection passed. Google reached its account chooser. External consent and linking remain pending.
+- Run node scripts/staging-health.mjs on incidents. Expect API health and readiness 200, direct anonymous profile 403, public signup page 200 and proxied anonymous profile 401. Neon staging monitor deployment 2 runs every four hours. Inspect function logs for unispent-availability-failed and per-route status. No external alert recipient configured.
+
+### Historical checks before tester signup opened
+
 - Anonymous HTTPS requests to the branch alias, deployment URL and Preview /api/v1/me redirected to Vercel SSO. Signed-in Chrome opened the landing, login and recovery pages, manifest and proxied health response. Signed-out /api/v1/me returned UNAUTHORIZED. /app routed to the expired session screen.
 - Render /health and /ready returned 200. Direct /api/v1/me returned 403 without the staging key. Keyed checks returned 401 for missing sessions on profile, wallet, savings and notification reads. Missing and foreign write origins returned 403. Registration returned 403. Invalid credentials returned 401. Google initiation returned 200, an issuer redirect and a Secure HttpOnly SameSite=Lax challenge. No Google consent was submitted.
 - A synthetic image PUT and signed read through the actual staging storage adapter matched byte-for-byte. Anonymous GET returned 403. A second synthetic image returned 200 initially, 403 on the same 60-second link after 66 seconds and 200 with identical bytes on a freshly signed link. Both probes were removed. This is separate from hosted account-level image acceptance.
-- No public registration. Use controlled test identities only. Check provider consent, OTP delivery, linking, recovery, old session denial, login, refresh and logout. Follow [persistence acceptance](../PERSISTENCE_ACCEPTANCE.md) manually against the hosted UI with two controlled users. Its local automated command is development-only and must never be pointed at staging. Verify all ten charts, budgets, financial records, splits, private receipt and wishlist downloads, OCR, notifications, exports, upload limits, mobile layout and offline behaviour on the deployed build. No local result counts as hosted evidence.
+- Registration was previously closed. Use controlled test identities only. Check provider consent, OTP delivery, linking, recovery, old session denial, login, refresh and logout. Follow [persistence acceptance](../PERSISTENCE_ACCEPTANCE.md) manually against the hosted UI with two controlled users. Its local automated command is development-only and must never be pointed at staging. Verify all ten charts, budgets, financial records, splits, private receipt and wishlist downloads, OCR, notifications, exports, upload limits, mobile layout and offline behaviour on the deployed build. No local result counts as hosted evidence.
 - On Render, ten keyed, closed registration requests from a synthetic forwarded address returned 403 as the auth allowance fell from nine to zero. The eleventh returned 429 with Retry-After. A second synthetic address received 403 with nine remaining. This verifies backend enforcement only. Check real Vercel forwarding from separate networks. The service worker source preloads only the offline document and icon. Hosted install and offline navigation still need device testing.
 - Before release verify authenticated cookie renewal, job scheduling, disabled-account object cleanup, recovery rehearsal, retention, legal approvals, monitoring and the separate production configuration.
 
 ## Redeployment and rollback
 
-Verify staging Git SHA, clean builds and explicit protection first. Trigger the Render deployment and an authenticated Vercel Preview from that SHA. Inspect the actual build events, migration status and service readiness. Repeat anonymous and signed-in checks. Render auto-deploy is off. Do not assume a Git push deploys either service.
+Verify staging Git SHA, clean builds and the access rules above first. Trigger the Render deployment and a tester-accessible Vercel Preview from that SHA. Inspect the actual build events, migration status and service readiness. Repeat anonymous and signed-in checks. Render auto-deploy is off. Do not assume a Git push deploys either service.
 
-For rollback redeploy the last known safe staging revisions as a protected Preview and a matching Render build. Never promote to production. If no safe pair is available, suspend access until corrected. Fix schema issues forward after inspection. Coordinate database recovery, identity state and object storage separately.
+For rollback redeploy the last known safe staging revisions as a staging Preview and a matching Render build. Never promote to production. If no safe pair is available, suspend access until corrected. Fix schema issues forward after inspection. Coordinate database recovery, identity state and object storage separately.
 
-## Follow-up verification
+## Historical follow-up verification
 
 Both dashboards still showed 74d5441 after the documentation push. See [operations, recovery and decision record](OPERATIONS_ACCEPTANCE.md) and [external acceptance](../testing/EXTERNAL_TESTER_GUIDE.md). No web or API redeploy was required for the standalone worker and scripts. The timer is inactive.
+
+## Render idle incident · 18 December UTC / 19 December IST
+
+Evidence for Render support, staging only. Service unispent-api-staging on Free in Singapore, deployment dep-dciodcs9v7es73c0cu70, revision 91c16fa. One instance, maintenance off, port 10000 detected, health path /health. Service was not suspended. Vercel Authentication was off.
+
+- After deployment, direct /health and /ready returned 200. Real tester verification, onboarding, dashboard and logout worked through the Preview. Last observed logout around 19:22 UTC. Memory samples ended at 19:37 UTC, peak about 239 MiB. No corresponding failed build, crash or out-of-memory event was observed.
+- At 19:40 UTC a fresh browser loaded /signup (200) but its session request returned 502 with x-render-routing no-deploy. At 19:41 UTC direct Chrome /health returned the same response, Render request ID 94408e06-a95f-4ae0. At 19:42:19 UTC health, readiness, direct profile and proxied profile still returned that routing error. The deployment remained marked live. Render showed no new application start. Two earlier affected instances last reported memory at 17:30 and 18:09 UTC, before separate no-deploy incidents.
+- Ask Render to inspect why ingress did not start or route to a live instance after idle spin-down. Supply timestamps and request ID only. Never include cookies, user records or environment values. Render documents a roughly one-minute restart after 15 minutes of inactivity on Free (https://render.com/docs/free). The platform's reason for failed wake-up is unconfirmed.
+- Do not replay financial writes or auth submissions. Check the service and staging probe first. Do not schedule artificial keepalives or automatic redeploys. An owner-approved always-on instance would avoid idle spin-down but cannot guarantee resolution of a routing fault.
+- At 19:50 UTC the actual scheduled Neon function reported unispent-availability-failed, including no-deploy on the four API probes and 200 on signup. The failure persisted over nine minutes. Check Neon function logs for incident evidence. An alert inbox has not been assigned.

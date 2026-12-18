@@ -1,17 +1,17 @@
-# UniSpent private staging acceptance
+# UniSpent staging acceptance
 
 ## Before testing
 
 Use an adult tester, two dedicated tester-controlled inboxes A and B and separate browser profiles. Use invented identities, INR amounts and generated images. Never use bank statements, personal receipts, actual payment references, owner aliases or shared logins. No payment occurs. No production testing.
 
-1. Open the [protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) with your own Vercel account. Request access. Wait for the maintainer to verify your identity out of band and approve only this deployment. Never ask for a share link, bypass token, repository role, console access or owner inbox. A Vercel prompt is separate from UniSpent login. If the prompt is absent in a clean anonymous browser, stop and report.
-2. Maintainer only, before testing: confirm the deployment SHA and approval expiry. Provision A and B as passwordless, initially unverified Neon Auth users exclusively on branch br-odd-salad-bitx6m07. Choose A as the exact address of a dedicated Google test identity for linking. Do not use the existing owner-controlled users. No public registration. No credentials exchanged. If accounts or reviewer access are unavailable record BLOCKED.
-3. Test in separate browser profiles so Vercel can recognize the reviewer but UniSpent sessions remain independent. Never send passwords, email addresses, codes, cookies, raw logs, private URLs, screenshots of identifiers or financial exports to maintainers.
+1. Open [staging signup](https://unispent-staging-git-staging-shoorveer.vercel.app/signup) in a fresh browser profile. You do not need a Vercel account.
+2. Use a unique test password for each account. Use a dedicated Google test address for A if testing account linking. Never use a personal Google identity for this test.
+3. Use a different browser profile for B. Never send passwords, email addresses, codes, cookies, raw logs, private URLs, screenshots of identifiers or financial exports to maintainers.
 
 ## Identity and recovery · F01–02
 
-- Confirm signup is closed. On [Verify email](https://unispent-staging-git-staging-shoorveer.vercel.app/verify-email) use the Preview path `/verify-email`, enter A and request a fresh code. Check sender, delivery and spam. Reject a wrong code once, then verify with the newest code. Check reuse is rejected. Never forward it. Repeat for B.
-- Use [Forgot password](https://unispent-staging-git-staging-shoorveer.vercel.app/forgot-password) for each account to establish unique test passwords. Sign in, complete onboarding once and reload. Confirm the same profile reference and no duplicate wallet. Test interrupted onboarding on B. Sign into A in a second profile, reset A again, confirm old password and previous session fail on a fresh request, new password succeeds and B remains independent. Also test sign out everywhere.
+- Register A. Check the inbox and spam folder for the verification code. Test one wrong code, then verify with the latest code. Check that reuse fails and a separate sign-in is required. Repeat for B. Never forward a code.
+- Sign in, complete onboarding once and reload. Confirm the same profile reference and no duplicate wallet. Test interrupted onboarding on B. Sign into A in a second profile, use [Forgot password](https://unispent-staging-git-staging-shoorveer.vercel.app/forgot-password) for A, confirm old password and previous session fail on a fresh request, new password succeeds and B remains independent. Also test sign out everywhere.
 - After entering A's test data, sign out. Cancel Google once, then consent only with the approved exact A test address. Compare profile reference and history. Record any explicit linking prompt or rejection. Never merge manually. Stop on unexpected access or duplicate profile. Record consent, callback and linking separately. Verify email sign-in still works.
 
 ## Money and persistence · F03–11, F14–16, F18–19
@@ -49,4 +49,4 @@ Record PASS only when observed results match expectations. Record FAIL for misma
 
 > Build / timestamp with timezone / OS + browser / case ID / account A or B / steps / expected / actual / reproducibility / severity / redacted evidence / retest result
 
-Sign out everywhere, remove downloaded test files and clear site data. Maintainer revokes Preview access and test sessions, disables test identities, verifies denial, and follows the approved retention process. Do not delete shared history unilaterally.
+Sign out everywhere, remove downloaded test files and clear site data. Maintainer revokes test sessions, disables test identities, verifies denial, and follows the approved retention process. Do not delete shared history unilaterally.
