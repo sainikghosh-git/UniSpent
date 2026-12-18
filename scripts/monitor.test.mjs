@@ -20,17 +20,23 @@ for (const [handler,path,name] of [[monitor,'availability','unispent-availabilit
   });
 }
 test('health monitor fails on access drift and connectivity loss without following redirects',async t=>{
+  process.env.NEON_BRANCH_ID='br-odd-salad-bitx6m07';
   let failure='';
   const requests=t.mock.method(globalThis,'fetch',async(url,opts)=>{
     assert.equal(opts.redirect,'manual');
+    if (failure==='routing' && url.endsWith('/health'))
+      return new Response(null,{status:502,headers:{'x-render-routing':'no-deploy'}});
     if (failure==='network') throw Error();
-    if (url.includes('vercel.app')) return Response.redirect(failure==='redirect'?'https://example.invalid':'https://vercel.com/login');
+    if (url.includes('vercel.app')) {
+      if (failure==='redirect') return Response.redirect('https://vercel.com/login');
+      return new Response(null,{status:url.endsWith('/me') && failure!=='session'?401:200});
+    }
     return new Response(null,{status:url.endsWith('/me') && failure!=='key'?403:200});
   });
   const run=async()=> (await monitor.fetch(event('availability','unispent-availability'))).status;
   assert.equal(await run(),204);
-  for(failure of ['redirect','network','key']) assert.equal(await run(),503);
-  assert.equal(requests.mock.callCount(),20);
+  for(failure of ['redirect','network','key','session','routing']) assert.equal(await run(),503);
+  assert.equal(requests.mock.callCount(),30);
 });
 
 test('restricted view matches the worker aggregate and excludes raw columns', async () => {

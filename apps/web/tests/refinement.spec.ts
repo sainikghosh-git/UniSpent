@@ -232,14 +232,18 @@ test('signup handles an unavailable session check without submitting credentials
   await expect(page.locator('input[type=password]')).toHaveCount(0);
 });
 
-test('restricted preview offers verification instead of collecting signup passwords', async ({ page }) => {
-  test.skip(process.env.VERCEL_ENV !== 'preview', 'Requires a Preview build');
-  await page.route('**/api/v1/me', route => route.fulfill({
-    status: 401, json: { success: false },
-    headers: { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' },
+test('tester signup requires verification and sends no password to the next page', async ({ page }) => {
+  const headers = { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' };
+  await page.route('**/api/v1/me', route => route.fulfill({ status: 401, json: { success: false }, headers }));
+  await page.route('**/api/v1/auth/register', route => route.fulfill({
+    status: 202, json: { success: true, data: { status: 'ACCEPTED' } }, headers,
   }));
   await page.goto('/signup');
-  await expect(page.getByText(/Email registration is closed/)).toBeVisible();
+  await page.locator('input[name=name]').fill('Test Student');
+  await page.locator('input[name=email]').fill('tester@example.invalid');
+  await page.locator('input[type=password]').fill(crypto.randomUUID());
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL('http://localhost:3000/verify-email');
+  await expect(page.locator('input[name=otp]')).toBeVisible();
   await expect(page.locator('input[type=password]')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Verify email' })).toHaveAttribute('href', '/verify-email');
 });

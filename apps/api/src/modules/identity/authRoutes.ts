@@ -53,7 +53,6 @@ async function ensureAccepted(r: globalThis.Response) {
 const accepted = { success: true, data: { status: 'ACCEPTED' } };
 const ok = { success: true, data: { status: 'OK' } };
 router.post('/register', async (req, res) => {
-  if (env.NODE_ENV === 'staging') throw new AppError('FORBIDDEN', 'Staging registration is closed', 403);
   const input = z.strictObject({ email, password, name: z.string().trim().min(1).max(100) }).parse(req.body);
   const r = await neon('sign-up/email', input);
 
