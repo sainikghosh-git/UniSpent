@@ -4,8 +4,8 @@
 
 | Component | Target | Last verified result |
 |---|---|---|
-| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit bad4409, Node 26.x |
-| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit f6cf151, native Node 26.15.0, Singapore Free |
+| Vercel | [Protected Preview](https://unispent-staging-git-staging-shoorveer.vercel.app) · project unispent-staging | READY, staging commit 32f9397, Node 26.x |
+| Render | [API health](https://unispent-api-staging.onrender.com/health) · unispent-api-staging | Live, staging commit f162709, native Node 26.15.0, Singapore Free |
 | Neon | long-dawn-71234352 · br-odd-salad-bitx6m07 · neondb | Schema-only branch, no expiration, PostgreSQL 18.7, eight migrations current |
 | Auth | Neon Better Auth, staging only | Verified email required, OTP, email sign-up disabled, automatic login after verification off, reset revocation on, localhost off |
 | Auth mail | Brevo custom SMTP | Saved on staging and read back from Neon with the verified UniSpent sender, smtp-relay.brevo.com and port 587 |

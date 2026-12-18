@@ -305,3 +305,10 @@ Frontend implemented for development with external acceptance pending. Resume fr
 - Staging Preview READY on 4270579. SSO enabled, anonymous root 302. Vercel accepted both toolbar flags off. No production or backend deployment.
 
 - Landing navbar follow-up bad4409 in web components/marketing.tsx, components/install.tsx and app/globals.css. Build and two Install UniSpent Playwright tests in tests/refinement.spec.ts passed. Chrome navbar fit 375, 971, 1101, 1231 and 1440px. Protected staging READY, toolbar flags off. Physical device check pending.
+
+## 18 December 2026 · Staging signup
+
+- Hosted Chrome reproduced GET /api/v1/me 502 before credential entry. Render returned x-render-routing no-deploy on health despite live metadata. Platform cause unknown. Redeployed staging f162709 with identical API and lockfile. Health/ready 200, unkeyed me 403. Restored Vercel standard protection after another anonymous 200. Anonymous Preview root and me 302. Investigate recurring settings drift.
+- Web 32f9397 updates app/signup/page.tsx, components/auth.tsx and lib/api.ts. Preview explains closed registration and offers verification. Session gateway failures give retry guidance. Preview build, scoped ESLint, typecheck and three tests in tests/refinement.spec.ts passed. TEST_NEON_DB=0 npm test -w apps/api -- identity.test.ts passed 11 fixture tests, skipped four DB tests.
+- Both staging credential rows remain unverified with null passwords following passwordless provisioning. Provider signup disabled. No hash material read. Complete authorized tester verification, password setup, login, Google consent and recovery before acceptance. Recheck aggregate storage after setup.
+- Preview alias READY at 32f9397. Authorized Chrome redirected an existing session from signup to Dashboard. Signed-out notice tested locally.
